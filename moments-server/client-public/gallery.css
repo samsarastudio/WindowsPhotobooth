@@ -1311,6 +1311,14 @@ body:has(dialog[open]) {
 }
 /* Editorial gallery rhythm: quiet chrome and narrow gutters. */
 html.viewing-photo { overflow: hidden; }
+/* Skip off-screen tile painting in large collections; layout boxes stay reserved. */
+.photo-grid.arranged .tile { content-visibility: auto; contain-intrinsic-size: auto 500px; }
+#viewer-media { overflow: hidden; }
+#viewer-media img { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transform-origin: center; }
+.photo-open { touch-action: manipulation; }
+@media (pointer: coarse) {
+  html #lightbox[open] { animation: none; }
+}
 .gallery-head { min-height: 78px; padding: 14px 24px; border-bottom: 0; }
 .gallery-brand h2 { font-size: 16px; letter-spacing: .035em; text-transform: uppercase; }
 .gallery-tools { gap: 6px; }

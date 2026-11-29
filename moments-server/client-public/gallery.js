@@ -1,5 +1,6 @@
 import { layoutPhotos } from "/client-assets/gallery-layout.js";
 import { observeImages } from "/client-assets/lazy-images.js";
+import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
 (() => {
   "use strict";
   const app = document.getElementById("app");
@@ -24,8 +25,6 @@ import { observeImages } from "/client-assets/lazy-images.js";
     favoriteSession = false,
     homeData;
   let noticeTimer,
-    touchX = 0,
-    touchY = 0,
     viewerRequest = 0,
     galleryRender = 0,
     viewerPhotoId = null,
@@ -515,6 +514,7 @@ import { observeImages } from "/client-assets/lazy-images.js";
   }
   let gridObserver;
   let stopLazyImages;
+  let lastGridWidth = 0;
   function arrangePhotos() {
     const grid = document.getElementById("photo-grid");
     if (!grid) return;
@@ -523,6 +523,8 @@ import { observeImages } from "/client-assets/lazy-images.js";
       grid.style.height = "";
       return;
     }
+    if (lastGridWidth === grid.clientWidth) return;
+    lastGridWidth = grid.clientWidth;
     const d = collection.design || {};
     const result = layoutPhotos(
       visiblePhotos.map((p) => p.width / p.height),
@@ -556,6 +558,7 @@ import { observeImages } from "/client-assets/lazy-images.js";
   }
   window.addEventListener("resize", arrangePhotos);
   function renderPhotos() {
+    lastGridWidth = 0;
     stopLazyImages?.();
     visiblePhotos = (collection.photos || []).filter(
       (p) => !activeSet || p.setId === activeSet,
@@ -596,6 +599,7 @@ import { observeImages } from "/client-assets/lazy-images.js";
     slideTimer = null;
     viewerRequest++;
     viewerPhotoId = null;
+    resetViewerGestures();
     viewer.close();
     document.documentElement.classList.remove("viewing-photo");
     document.getElementById("viewer-media").removeAttribute("aria-busy");
@@ -639,6 +643,7 @@ import { observeImages } from "/client-assets/lazy-images.js";
       `${settings().favoritesEnabled !== false && (!p.type || p.type === "image") ? button("heart", "Favorite", "viewer-favorite", isFavorite(p.id) ? "favorite-on" : "") : ""}${canDownloadPhoto(p) ? button("download", "Download", "viewer-download") : ""}${settings().slideshow !== false ? button(slideTimer ? "pause" : "play", slideTimer ? "Pause slideshow" : "Play slideshow", "toggle-slideshow") : ""}`;
     const media = document.getElementById("viewer-media");
     if (viewerPhotoId === p.id) return;
+    resetViewerGestures();
     viewerPhotoId = p.id;
     const request = ++viewerRequest;
     media.removeAttribute("aria-busy");
@@ -654,8 +659,12 @@ import { observeImages } from "/client-assets/lazy-images.js";
       // must never leave the previous person's photo under the new counter.
       const preview = new Image();
       preview.alt = p.caption || p.filename || "Photograph";
+      preview.decoding = "async";
+      if (p.width && p.height) { preview.width = p.width; preview.height = p.height; }
       preview.src = thumbUrl(p);
       media.replaceChildren(preview);
+      // Mobile already uses this exact preview: do not swap DOM images twice.
+      if (photoUrl(p) === thumbUrl(p)) return;
       media.setAttribute("aria-busy", "true");
       const image = new Image();
       image.alt = preview.alt;
@@ -1069,24 +1078,9 @@ import { observeImages } from "/client-assets/lazy-images.js";
       toggleSlideshow();
     }
   });
-  viewer.addEventListener(
-    "touchstart",
-    (e) => {
-      touchX = e.changedTouches[0].clientX;
-      touchY = e.changedTouches[0].clientY;
-    },
-    { passive: true },
-  );
-  viewer.addEventListener(
-    "touchend",
-    (e) => {
-      if (modal.open || e.target.closest("video,iframe")) return;
-      const delta = e.changedTouches[0].clientX - touchX;
-      const vertical = e.changedTouches[0].clientY - touchY;
-      if (Math.abs(delta) > 65 && Math.abs(delta) > Math.abs(vertical) * 1.3)
-        moveViewer(delta < 0 ? 1 : -1);
-    },
-    { passive: true },
+  const resetViewerGestures = bindViewerGestures(
+    document.getElementById("viewer-media"),
+    (delta) => { if (!modal.open) moveViewer(delta); },
   );
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && slideTimer) {

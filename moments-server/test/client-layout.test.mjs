@@ -4,6 +4,17 @@ import { layoutPhotos } from "../client-public/gallery-layout.js";
 const ratios = [
   1.78, 0.67, 0.56, 0.56, 0.56, 1.78, 0.56, 0.56, 1.78, 0.56, 0.56,
 ];
+
+test("450-photo mobile collection preserves order and stable reserved heights", () => {
+  const photos = Array.from({ length: 450 }, (_, i) => ratios[i % ratios.length]);
+  const { boxes, height } = layoutPhotos(photos, 390, { mobile: true });
+  assert.equal(boxes.length, 450);
+  for (let i = 0; i < boxes.length; i++) {
+    assert.equal(boxes[i].height, 390 / photos[i]);
+    if (i) assert.equal(boxes[i].y, boxes[i - 1].y + boxes[i - 1].height + 4);
+  }
+  assert.equal(height, boxes.at(-1).y + boxes.at(-1).height);
+});
 test("Phone galleries stack full-width uncropped photos for every desktop setting", () => {
   for (const width of [312, 367, 382, 422, 592])
     for (const layout of ["vertical", "horizontal"])

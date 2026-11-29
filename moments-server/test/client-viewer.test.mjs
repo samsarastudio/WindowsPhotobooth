@@ -10,7 +10,7 @@ function fixture(){
   visiblePhotos:[{id:'a',url:'a-large',thumbnailUrl:'a-small'},{id:'b',url:'b-large',thumbnailUrl:'b-small'}],
   viewerIndex:0,viewerRequest:0,viewerPhotoId:null,viewer:{open:true},collection:{brand:{}},slideTimer:null,
   settings:()=>({favoritesEnabled:false,slideshow:false}),canDownloadPhoto:()=>false,
-  photoUrl:p=>p.url,thumbUrl:p=>p.thumbnailUrl,
+  photoUrl:p=>p.url,thumbUrl:p=>p.thumbnailUrl,resetViewerGestures:()=>{},
   Image:class {constructor(){images.push(this);}},
   setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout:()=>{},
   document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{setAttribute(){},removeAttribute(){},replaceChildren(image){this.firstChild=image;}});return nodes.get(id);}}
@@ -50,4 +50,13 @@ test('Phone viewer reuses 1600px previews in portrait and landscape, desktop kee
  assert.equal(choose(1440,900,false),'large');
  assert.equal(choose(390,844,true,{type:'video',url:'video',thumbnailUrl:'poster'}),'video');
  assert.equal(choose(390,844,true,{url:'fallback'}),'fallback');
+});
+
+test('Mobile viewer keeps one image node with no redundant replacement',async()=>{
+ const f=fixture(); f.context.photoUrl=p=>p.thumbnailUrl;
+ await f.paint();
+ assert.equal(f.images.length,1);
+ assert.equal(f.nodes.get('viewer-media').firstChild,f.images[0]);
+ await f.paint();
+ assert.equal(f.images.length,1);
 });
