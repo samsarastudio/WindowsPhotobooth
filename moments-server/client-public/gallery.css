@@ -1314,6 +1314,7 @@ html.viewing-photo { overflow: hidden; }
 /* Skip off-screen tile painting in large collections; layout boxes stay reserved. */
 .photo-grid.arranged .tile { content-visibility: auto; contain-intrinsic-size: auto 500px; }
 #viewer-media { overflow: hidden; }
+#lightbox { touch-action: none; }
 #viewer-media img { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; transform-origin: center; }
 .photo-open { touch-action: manipulation; }
 @media (pointer: coarse) {

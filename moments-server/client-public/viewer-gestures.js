@@ -21,12 +21,14 @@ export function bindViewerGestures(media, navigate) {
     start = pinch = null;
   };
   media.addEventListener('pointerdown', e => {
-    if (e.target.tagName !== 'IMG' || e.button > 0) return;
-    if (image !== e.target) { reset(); image = e.target; }
+    if (e.button > 0 || e.target.closest('button, a, input, select, textarea, video, iframe')) return;
+    const currentImage = media.querySelector('#viewer-media img');
+    if (!currentImage) return;
+    if (image !== currentImage) { reset(); image = currentImage; }
     points.set(e.pointerId, { x: e.clientX, y: e.clientY });
     media.setPointerCapture(e.pointerId);
     if (points.size === 1) {
-      start = { x: e.clientX, y: e.clientY, offsetX: x, offsetY: y };
+      start = { x: e.clientX, y: e.clientY, offsetX: x, offsetY: y, onPhoto: e.target === image };
       moved = multiple = false;
     } else {
       multiple = true; lastTap = 0;
@@ -55,6 +57,7 @@ export function bindViewerGestures(media, navigate) {
       lastTap = 0; navigate(dx < 0 ? 1 : -1); return;
     }
     if (moved || Math.hypot(dx, dy) > 10) { lastTap = 0; return; }
+    if (!start.onPhoto) { lastTap = 0; return; }
     if (lastTap && e.timeStamp - lastTap < 320 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 35) {
       scale = scale > 1 ? 1 : 2;
       const rect = image.getBoundingClientRect();

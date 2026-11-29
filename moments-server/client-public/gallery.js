@@ -1079,7 +1079,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     }
   });
   const resetViewerGestures = bindViewerGestures(
-    document.getElementById("viewer-media"),
+    viewer,
     (delta) => { if (!modal.open) moveViewer(delta); },
   );
   document.addEventListener("visibilitychange", () => {
