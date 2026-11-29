@@ -1,4 +1,5 @@
 import { layoutPhotos } from "/client-assets/gallery-layout.js";
+import { observeImages } from "/client-assets/lazy-images.js";
 (() => {
   "use strict";
   const app = document.getElementById("app");
@@ -403,7 +404,7 @@ import { layoutPhotos } from "/client-assets/gallery-layout.js";
                 c.cover?.url ||
                 "",
             );
-            return `<a class="collection-card" href="/g/${encodeURIComponent(c.slug)}">${url ? `<img loading="lazy" src="${esc(url)}" alt="${esc(c.title)}">` : '<div class="collection-placeholder"></div>'}<h2>${esc(c.title)}</h2><p>${esc(dateLabel(c.date))}</p></a>`;
+            return `<a class="collection-card" href="/g/${encodeURIComponent(c.slug)}">${url ? `<img loading="lazy" decoding="async" src="${esc(url)}" alt="${esc(c.title)}">` : '<div class="collection-placeholder"></div>'}<h2>${esc(c.title)}</h2><p>${esc(dateLabel(c.date))}</p></a>`;
           })
           .join("") ||
         '<div class="empty"><p>No collections to show yet.</p></div>';
@@ -513,6 +514,7 @@ import { layoutPhotos } from "/client-assets/gallery-layout.js";
     return (activeList?.photoIds || []).includes(id);
   }
   let gridObserver;
+  let stopLazyImages;
   function arrangePhotos() {
     const grid = document.getElementById("photo-grid");
     if (!grid) return;
@@ -554,6 +556,7 @@ import { layoutPhotos } from "/client-assets/gallery-layout.js";
   }
   window.addEventListener("resize", arrangePhotos);
   function renderPhotos() {
+    stopLazyImages?.();
     visiblePhotos = (collection.photos || []).filter(
       (p) => !activeSet || p.setId === activeSet,
     );
@@ -564,12 +567,13 @@ import { layoutPhotos } from "/client-assets/gallery-layout.js";
       visiblePhotos
         .map(
           (p, i) =>
-            `<article class="tile" style="--ratio:${p.width > 0 && p.height > 0 ? p.width / p.height : 1.5}"><button class="photo-open" data-photo="${i}" aria-label="Open ${esc(p.caption || p.filename || "photograph")}">${!p.type || p.type === "image" ? `<img loading="lazy" decoding="async" src="${esc(thumbUrl(p))}" alt="${esc(p.caption || p.filename || "Photograph")}" ${p.width && p.height ? `width="${p.width}" height="${p.height}"` : ""}>` : `<span class="media-label">${icon("play")} Play video</span>`}</button><div class="tile-tools">${settings().favoritesEnabled !== false && (!p.type || p.type === "image") ? `<button class="tool ${isFavorite(p.id) ? "favorite-on" : ""}" data-favorite="${esc(p.id)}" aria-label="${isFavorite(p.id) ? "Remove from" : "Add to"} favorites">${icon("heart")}</button>` : ""}${canDownloadPhoto(p) ? `<button class="tool" data-download="${esc(p.id)}" aria-label="Download photo">${icon("download")}</button>` : ""}</div></article>`,
+            `<article class="tile" style="--ratio:${p.width > 0 && p.height > 0 ? p.width / p.height : 1.5}"><button class="photo-open" data-photo="${i}" aria-label="Open ${esc(p.caption || p.filename || "photograph")}">${!p.type || p.type === "image" ? `<img loading="lazy" decoding="async" data-src="${esc(thumbUrl(p))}" alt="${esc(p.caption || p.filename || "Photograph")}" ${p.width && p.height ? `width="${p.width}" height="${p.height}"` : ""}>` : `<span class="media-label">${icon("play")} Play video</span>`}</button><div class="tile-tools">${settings().favoritesEnabled !== false && (!p.type || p.type === "image") ? `<button class="tool ${isFavorite(p.id) ? "favorite-on" : ""}" data-favorite="${esc(p.id)}" aria-label="${isFavorite(p.id) ? "Remove from" : "Add to"} favorites">${icon("heart")}</button>` : ""}${canDownloadPhoto(p) ? `<button class="tool" data-download="${esc(p.id)}" aria-label="Download photo">${icon("download")}</button>` : ""}</div></article>`,
         )
         .join("") ||
       '<div class="empty"><h2>A little anticipation.</h2><p>Your photographer is preparing the photographs for this collection.</p></div>';
     gridObserver?.disconnect();
     arrangePhotos();
+    stopLazyImages = observeImages(document.getElementById("photo-grid"));
     gridObserver = new ResizeObserver(arrangePhotos);
     gridObserver.observe(document.getElementById("photo-grid"));
   }
@@ -861,7 +865,7 @@ import { layoutPhotos } from "/client-assets/gallery-layout.js";
     );
     openModal(
       activeList.name,
-      `<p>${photos.length} photograph${photos.length === 1 ? "" : "s"} selected. This is now your active list.</p>${activeList.selectionLimit ? '<p class="selection-limit">Select up to ' + activeList.selectionLimit + " photographs.</p>" : ""}<div class="favorite-strip">${photos.map((p) => `<img src="${esc(thumbUrl(p))}" alt="${esc(p.filename)}">`).join("")}</div><form id="review-list"><label for="rename-list">Selection name</label><input id="rename-list" name="name" value="${esc(activeList.name)}" required maxlength="100">${settings().favoriteNotes ? photos.map((p) => `<div class="favorite-note"><label for="note-${esc(p.id)}">${esc(p.filename)}</label><textarea id="note-${esc(p.id)}" data-note="${esc(p.id)}" placeholder="A note for your photographer">${esc((activeList.notes || {})[p.id] || "")}</textarea></div>`).join("") : ""}<div class="modal-actions"><button class="secondary" name="mode" value="save">Save changes</button><button class="primary" name="mode" value="complete">Send selection</button></div><div class="form-error" role="alert"></div></form><button class="danger-action" data-action="delete-list">Delete this selection</button>`,
+      `<p>${photos.length} photograph${photos.length === 1 ? "" : "s"} selected. This is now your active list.</p>${activeList.selectionLimit ? '<p class="selection-limit">Select up to ' + activeList.selectionLimit + " photographs.</p>" : ""}<div class="favorite-strip">${photos.map((p) => `<img loading="lazy" decoding="async" src="${esc(thumbUrl(p))}" alt="${esc(p.filename)}">`).join("")}</div><form id="review-list"><label for="rename-list">Selection name</label><input id="rename-list" name="name" value="${esc(activeList.name)}" required maxlength="100">${settings().favoriteNotes ? photos.map((p) => `<div class="favorite-note"><label for="note-${esc(p.id)}">${esc(p.filename)}</label><textarea id="note-${esc(p.id)}" data-note="${esc(p.id)}" placeholder="A note for your photographer">${esc((activeList.notes || {})[p.id] || "")}</textarea></div>`).join("") : ""}<div class="modal-actions"><button class="secondary" name="mode" value="save">Save changes</button><button class="primary" name="mode" value="complete">Send selection</button></div><div class="form-error" role="alert"></div></form><button class="danger-action" data-action="delete-list">Delete this selection</button>`,
     );
     document.getElementById("review-list").onsubmit = async (e) => {
       e.preventDefault();
