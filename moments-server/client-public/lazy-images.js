@@ -13,10 +13,12 @@ export function observeImages(root) {
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting || !entry.target.dataset.src) continue;
+      // The observer already defers distant photos; fetch this nearby buffer now.
+      entry.target.loading = 'eager';
       load(entry.target);
       observer.unobserve(entry.target);
     }
-  }, { rootMargin: '400px 0px', threshold: 0 });
+  }, { rootMargin: '1200px 0px', threshold: 0 });
   images.forEach((image) => observer.observe(image));
   return () => observer.disconnect();
 }

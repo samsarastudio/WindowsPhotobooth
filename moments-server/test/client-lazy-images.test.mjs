@@ -22,9 +22,10 @@ function fixture(supported = true) {
 test('Only approaching images receive URLs; each is observed until needed', () => {
   const f = fixture();
   assert.ok(f.images.every(image => !image.src));
-  assert.equal(f.options.rootMargin, '400px 0px');
+  assert.equal(f.options.rootMargin, '1200px 0px');
   f.emit([{ target: f.images[0], isIntersecting: true }, { target: f.images[1], isIntersecting: false }]);
   assert.equal(f.images[0].src, 'a');
+  assert.equal(f.images[0].loading, 'eager');
   assert.equal(f.images[1].src, undefined);
   assert.equal(f.observed.size, 2);
   f.stop();
