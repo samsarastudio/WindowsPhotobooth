@@ -6,6 +6,23 @@ import path from "node:path";
 import sharp from "sharp";
 import { createClientApp } from "../src/client/server.js";
 
+test("Move to first is admin-only and preserves other photos and collections", async (t) => {
+  const f = await fixture(t);
+  const c = await f.create({ status: "published" });
+  const other = await f.create({ status: "published" });
+  const a = await f.upload(c.id), b = await f.upload(c.id), last = await f.upload(c.id);
+  const separate = await f.upload(other.id);
+  const route = `/api/admin/photos/${last.id}/move-first`;
+  assert.equal((await f.call(route, "POST", {})).status, 401);
+  assert.equal((await f.call(route, "POST", {}, f.admin)).status, 200);
+  const readIds = async slug => (await f.call('/api/gallery/' + slug)).body.photos.map(p => p.id);
+  assert.deepEqual(await readIds(c.slug), [last.id, a.id, b.id]);
+  assert.deepEqual(await readIds(other.slug), [separate.id]);
+  await f.call(route, "POST", {}, f.admin);
+  assert.deepEqual(await readIds(c.slug), [last.id, a.id, b.id]);
+  assert.equal((await f.call('/api/admin/photos/missing/move-first', "POST", {}, f.admin)).status, 404);
+});
+
 test("Preview photo trash is admin-only, removes public media, and restores the original", async (t) => {
   const f = await fixture(t);
   const c = await f.create({ status: "published" });

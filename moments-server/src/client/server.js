@@ -916,6 +916,17 @@ export function createClientApp(options = {}) {
       next(error);
     }
   });
+  app.post("/api/admin/photos/:id/move-first", (req, res) => {
+    const p = db.prepare("SELECT * FROM photos WHERE id=?").get(req.params.id);
+    if (!p) return res.status(404).json({ error: "Photo not found" });
+    db.transaction(() => {
+      const others = db.prepare("SELECT id FROM photos WHERE collectionId=? AND id!=? ORDER BY position,createdAt").all(p.collectionId, p.id);
+      const update = db.prepare("UPDATE photos SET position=? WHERE id=? AND collectionId=?");
+      [p, ...others].forEach((photo, index) => update.run(index, photo.id, p.collectionId));
+      audit(p.collectionId, "photo.moved-first", "", p.id);
+    })();
+    res.json(full(collection(p.collectionId), req, true));
+  });
   app.post("/api/admin/photos/:id/trash", (req, res) => {
     const p = db.prepare("SELECT * FROM photos WHERE id=?").get(req.params.id);
     if (!p) return res.status(404).json({ error: "Photo not found" });
