@@ -31,6 +31,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     quickPhotoOpened = false,
     gateBrand = {};
   const icons = {
+    trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
     heart:
       '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
     download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
@@ -640,7 +641,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     document.getElementById("viewer-caption").textContent =
       p.caption || (collection.brand?.showFilenames ? p.filename : "") || "";
     document.getElementById("viewer-tools").innerHTML =
-      `${settings().favoritesEnabled !== false && (!p.type || p.type === "image") ? button("heart", "Favorite", "viewer-favorite", isFavorite(p.id) ? "favorite-on" : "") : ""}${canDownloadPhoto(p) ? button("download", "Download", "viewer-download") : ""}${settings().slideshow !== false ? button(slideTimer ? "pause" : "play", slideTimer ? "Pause slideshow" : "Play slideshow", "toggle-slideshow") : ""}`;
+      `${settings().favoritesEnabled !== false && (!p.type || p.type === "image") ? button("heart", "Favorite", "viewer-favorite", isFavorite(p.id) ? "favorite-on" : "") : ""}${canDownloadPhoto(p) ? button("download", "Download", "viewer-download") : ""}${collection.canManagePhotos ? button("trash", "Move to Trash", "viewer-trash") : ""}${settings().slideshow !== false ? button(slideTimer ? "pause" : "play", slideTimer ? "Pause slideshow" : "Play slideshow", "toggle-slideshow") : ""}`;
     const media = document.getElementById("viewer-media");
     if (viewerPhotoId === p.id) return;
     resetViewerGestures();
@@ -1025,6 +1026,22 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
         case "download":
           download();
           break;
+        case "viewer-trash": {
+          if (!collection.canManagePhotos) break;
+          const selected = visiblePhotos[viewerIndex];
+          if (!selected || !confirm("Move this photo to Trash? You can restore it from Admin → Trash → Trashed photos.")) break;
+          clearInterval(slideTimer); slideTimer = null;
+          await api(`/api/admin/photos/${encodeURIComponent(selected.id)}/trash`, {});
+          collection.photos = collection.photos.filter(p => p.id !== selected.id);
+          renderPhotos();
+          viewerPhotoId = null;
+          if (visiblePhotos.length) {
+            viewerIndex = Math.min(viewerIndex, visiblePhotos.length - 1);
+            paintViewer();
+          } else closeViewer();
+          notice("Photo moved to Trash");
+          break;
+        }
         case "viewer-download":
           download([visiblePhotos[viewerIndex].id]);
           break;

@@ -358,6 +358,7 @@ export function createClientApp(options = {}) {
       photos,
       sets,
       photoCount: photos.length,
+      canManagePhotos: !!session(req, "admin"),
       coverId: photos.some((p) => p.id === c.coverId)
         ? c.coverId
         : photos[0]?.id,
@@ -914,6 +915,37 @@ export function createClientApp(options = {}) {
     } catch (error) {
       next(error);
     }
+  });
+  app.post("/api/admin/photos/:id/trash", (req, res) => {
+    const p = db.prepare("SELECT * FROM photos WHERE id=?").get(req.params.id);
+    if (!p) return res.status(404).json({ error: "Photo not found" });
+    db.transaction(() => {
+      db.prepare("INSERT INTO objects(id,kind,value) VALUES(?,?,?)").run(
+        p.id, "photo-trash", JSON.stringify({ photo: p, deletedAt: Date.now() }));
+      db.prepare("DELETE FROM photos WHERE id=?").run(p.id);
+      audit(p.collectionId, "photo.trashed", "", p.id);
+    })();
+    res.json({ ok: true });
+  });
+  app.get("/api/admin/photo-trash", (req, res) => {
+    res.json(db.prepare("SELECT value FROM objects WHERE kind='photo-trash'").all().map(row => {
+      const { photo: p, deletedAt } = parse(row.value);
+      return { id: p.id, filename: p.filename, collectionTitle: db.prepare("SELECT title FROM collections WHERE id=?").get(p.collectionId)?.title || "Deleted collection", deletedAt };
+    }).sort((a, b) => b.deletedAt - a.deletedAt));
+  });
+  app.post("/api/admin/photo-trash/:id/restore", (req, res) => {
+    const row = db.prepare("SELECT value FROM objects WHERE id=? AND kind='photo-trash'").get(req.params.id);
+    if (!row) return res.status(404).json({ error: "Trashed photo not found" });
+    const { photo: p } = parse(row.value);
+    if (!db.prepare("SELECT id FROM collections WHERE id=?").get(p.collectionId)) return res.status(409).json({ error: "Restore the collection first" });
+    if (p.setId && !db.prepare("SELECT id FROM sets WHERE id=?").get(p.setId)) p.setId = null;
+    const columns = Object.keys(p);
+    db.transaction(() => {
+      db.prepare(`INSERT INTO photos(${columns.join(',')}) VALUES(${columns.map(() => '?').join(',')})`).run(...columns.map(key => p[key]));
+      db.prepare("DELETE FROM objects WHERE id=? AND kind='photo-trash'").run(p.id);
+      audit(p.collectionId, "photo.restored", "", p.id);
+    })();
+    res.json({ ok: true });
   });
   app.delete("/api/admin/photos/:id", (req, res) => {
     db.prepare("DELETE FROM photos WHERE id=?").run(req.params.id);
@@ -2342,6 +2374,13 @@ export function createClientApp(options = {}) {
           .all()
           .map((p) => p.storage),
       );
+      // Recoverable photo trash must keep its original and preview files.
+      for (const row of db.prepare("SELECT id,value FROM objects WHERE kind='photo-trash'").all()) {
+        const { photo: p } = parse(row.value);
+        if (db.prepare("SELECT id FROM collections WHERE id=?").get(p.collectionId)) {
+          if (p.type !== "embed") used.add(p.storage);
+        } else db.prepare("DELETE FROM objects WHERE id=?").run(row.id);
+      }
       for (const folder of ["originals", "previews"])
         for (const name of fs.readdirSync(path.join(data, folder))) {
           const file = path.join(data, folder, name),

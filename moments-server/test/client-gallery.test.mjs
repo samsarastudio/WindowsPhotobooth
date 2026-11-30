@@ -6,6 +6,34 @@ import path from "node:path";
 import sharp from "sharp";
 import { createClientApp } from "../src/client/server.js";
 
+test("Preview photo trash is admin-only, removes public media, and restores the original", async (t) => {
+  const f = await fixture(t);
+  const c = await f.create({ status: "published" });
+  const p = await f.upload(c.id);
+  const gallery = "/api/gallery/" + c.slug;
+  assert.equal((await f.call(gallery)).body.canManagePhotos, false);
+  assert.equal((await f.call(gallery, "GET", undefined, f.admin)).body.canManagePhotos, true);
+  const trash = `/api/admin/photos/${p.id}/trash`;
+  assert.equal((await f.call(trash, "POST", {})).status, 401);
+  assert.equal((await f.call(trash, "POST", {}, f.admin)).status, 200);
+  const old = new Date(Date.now() - 2 * 86400000);
+  for (const folder of ["originals", "previews"])
+    for (const name of fs.readdirSync(path.join(f.dataDir, folder)))
+      fs.utimesSync(path.join(f.dataDir, folder, name), old, old);
+  await f.client.maintenance();
+  assert.equal((await f.call(gallery)).body.photos.length, 0);
+  assert.equal((await f.call(`/media/${p.id}?preview=1`)).status, 404);
+  assert.equal((await f.call("/api/admin/photo-trash")).status, 401);
+  const list = await f.call("/api/admin/photo-trash", "GET", undefined, f.admin);
+  assert.equal(list.body[0].id, p.id);
+  const restore = `/api/admin/photo-trash/${p.id}/restore`;
+  assert.equal((await f.call(restore, "POST", {})).status, 401);
+  assert.equal((await f.call(restore, "POST", {}, f.admin)).status, 200);
+  assert.equal((await f.call(gallery)).body.photos[0].id, p.id);
+  assert.equal((await f.call(`/media/${p.id}?preview=1`)).status, 200);
+  assert.equal((await f.call("/api/admin/photo-trash", "GET", undefined, f.admin)).body.length, 0);
+});
+
 test("Admin and gallery HTML version application assets after deployments", async (t) => {
   const f = await fixture(t);
   const admin = await f.call("/admin");

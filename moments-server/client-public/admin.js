@@ -203,7 +203,7 @@ function renderCollections() {
         ? "Starred collections"
         : "Your collections";
   shell(
-    `<div class="heading"><div><div class="eyebrow">Thoughtfully organized</div><h1>${title}</h1><p class="muted">${state.view === "trash" ? "Restore a collection to bring it back to your studio." : "A home for every story. Ready when your clients are."}</p></div><div class="actions"><button data-action="nav-presets">Presets</button><button data-action="bulk-import">Import CSV</button><button data-action="folder-import">Upload folders</button><button data-action="bulk-share">Bulk delivery</button><button class="primary" data-action="new-collection">＋ New collection</button></div></div><div class="toolbar"><input type="search" id="collection-search" placeholder="Search collections or tags" aria-label="Search collections" value="${esc(state.search)}"><select id="status-filter" aria-label="Filter status">${["all", "draft", "published", "hidden", "pre-release"].map((v) => `<option ${v === state.status ? "selected" : ""}>${v}</option>`).join("")}</select><select id="sort-filter" aria-label="Sort collections">${[
+    `<div class="heading"><div><div class="eyebrow">Thoughtfully organized</div><h1>${title}</h1><p class="muted">${state.view === "trash" ? "Restore a collection to bring it back to your studio." : "A home for every story. Ready when your clients are."}</p></div><div class="actions"><button data-action="nav-presets">Presets</button><button data-action="bulk-import">Import CSV</button><button data-action="folder-import">Upload folders</button><button data-action="bulk-share">Bulk delivery</button><button class="primary" data-action="new-collection">＋ New collection</button></div></div>${state.view === "trash" ? '<button data-action="photo-trash">Trashed photos</button>' : ""}<div class="toolbar"><input type="search" id="collection-search" placeholder="Search collections or tags" aria-label="Search collections" value="${esc(state.search)}"><select id="status-filter" aria-label="Filter status">${["all", "draft", "published", "hidden", "pre-release"].map((v) => `<option ${v === state.status ? "selected" : ""}>${v}</option>`).join("")}</select><select id="sort-filter" aria-label="Sort collections">${[
       ["newest", "Newest first"],
       ["event", "Event date"],
       ["name", "Name A–Z"],
@@ -922,6 +922,17 @@ document.addEventListener("click", async (e) => {
     if (a === "logout") {
       await api("/logout", {}, "POST");
       login();
+    }
+    if (a === "photo-trash") {
+      const photos = await api("/photo-trash");
+      modal("Trashed photos", photos.map(p => `<div class="actions"><span>${esc(p.filename)} · ${esc(p.collectionTitle)}</span><button data-action="restore-photo" data-id="${esc(p.id)}">Restore</button></div>`).join("") || "<p>No photos in Trash.</p>");
+      return;
+    }
+    if (a === "restore-photo") {
+      await api("/photo-trash/" + encodeURIComponent(b.dataset.id) + "/restore", {}, "POST");
+      e.target.closest(".actions").remove();
+      notify("Photo restored");
+      return;
     }
     if (a === "publish-collection") {
       if (
