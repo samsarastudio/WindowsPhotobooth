@@ -312,6 +312,7 @@ function designPage() {
     d = c.design || {},
     photos = (c.photos || []).filter((p) => !p.type || p.type === "image"),
     cover = photos.find((p) => p.id === c.coverId) || photos[0];
+  const mobileCover = photos.find(p => p.id === d.mobileCoverId);
   const thumb = cover
     ? `<img class="design-cover-image" src="${safeUrl(cover.thumbnailUrl || cover.url)}" alt="">`
     : "";
@@ -367,7 +368,7 @@ function designPage() {
     )
     .join(
       "",
-    )}</nav><form data-form="design" class="design-controls"><input type="hidden" name="coverId" value="${esc(cover?.id || "")}"><section data-design-section="cover"><div class="design-section-heading"><h2>Cover</h2><button type="button" class="design-link" data-action="choose-cover">▧ Cover Photo</button><button type="button" class="design-link" data-action="cover-focal">◎ Focal</button></div><button type="button" class="selected-cover" data-action="choose-cover">${thumb}<span>Change cover photo</span></button><div id="focal-controls" hidden><p class="hint">Position the photograph inside the cover.</p><label class="field">Horizontal<input type="range" name="focalX" min="0" max="100" value="${d.focalX ?? 50}"></label><label class="field">Vertical<input type="range" name="focalY" min="0" max="100" value="${d.focalY ?? 50}"></label></div><div class="design-choices cover-choices">${styles}</div></section><section data-design-section="type" hidden><h2>Typography</h2><p class="hint">Choose the character of your collection.</p><div class="design-choices">${type}</div></section><section data-design-section="color" hidden><h2>Color</h2><p class="hint">A palette for your photographs.</p><div class="design-choices">${colors}</div></section><section data-design-section="grid" hidden><h2>Grid</h2><h3>Grid style</h3>${segment(
+    )}</nav><form data-form="design" class="design-controls"><input type="hidden" name="coverId" value="${esc(cover?.id || "")}"><section data-design-section="cover"><div class="design-section-heading"><h2>Desktop cover</h2><button type="button" class="design-link" data-action="choose-cover">▧ Cover Photo</button><button type="button" class="design-link" data-action="cover-focal">◎ Focal</button></div><button type="button" class="selected-cover" data-action="choose-cover">${thumb}<span>Change cover photo</span></button><div id="focal-controls" hidden><p class="hint">Position the photograph inside the cover.</p><label class="field">Horizontal<input type="range" name="focalX" min="0" max="100" value="${d.focalX ?? 50}"></label><label class="field">Vertical<input type="range" name="focalY" min="0" max="100" value="${d.focalY ?? 50}"></label></div><h3>Mobile cover</h3><input type="hidden" name="mobileCoverId" value="${esc(mobileCover?.id || '')}"><button type="button" class="selected-cover" data-action="choose-mobile-cover"><img class="mobile-cover-image" src="${safeUrl((mobileCover || cover)?.thumbnailUrl || (mobileCover || cover)?.url || '')}" alt="Mobile cover"><span>Choose mobile cover photo</span></button><button type="button" class="quiet" data-action="reset-mobile-cover">Use desktop cover on mobile</button><p class="hint" id="mobile-cover-status">${mobileCover ? 'Separate mobile cover selected.' : 'Using the desktop cover and its positioning.'}</p><div id="mobile-focal-controls" ${mobileCover ? '' : 'hidden'}><label class="field">Mobile horizontal<input type="range" name="mobileFocalX" min="0" max="100" value="${d.mobileFocalX ?? 50}"></label><label class="field">Mobile vertical<input type="range" name="mobileFocalY" min="0" max="100" value="${d.mobileFocalY ?? 50}"></label></div><div class="design-choices cover-choices">${styles}</div></section><section data-design-section="type" hidden><h2>Typography</h2><p class="hint">Choose the character of your collection.</p><div class="design-choices">${type}</div></section><section data-design-section="color" hidden><h2>Color</h2><p class="hint">A palette for your photographs.</p><div class="design-choices">${colors}</div></section><section data-design-section="grid" hidden><h2>Grid</h2><h3>Grid style</h3>${segment(
     "layout",
     d.layout || "vertical",
     [
@@ -389,13 +390,15 @@ function designPage() {
     ["text", "Icons & text"],
   ])}</section><div class="design-save"><span id="design-save-state">Preview changes before saving</span><button class="primary">Save design</button></div></form><div class="design-preview-stage"><div class="preview-frame ${state.mobile ? "mobile" : ""}"><iframe id="design-preview" title="Live collection design preview" src="/g/${encodeURIComponent(c.slug)}?studio-preview=1"></iframe></div><div class="preview-bar"><button type="button" class="quiet small" data-action="preview-device" data-mobile="false">▱ Desktop</button><button type="button" class="quiet small" data-action="preview-device" data-mobile="true">▯ Mobile</button></div></div></div>`;
 }
-function coverPicker() {
-  const selected = $("form[data-form=design]").elements.coverId.value;
+let coverPickerTarget = "coverId";
+function coverPicker(target = "coverId") {
+  coverPickerTarget = target;
+  const selected = $("form[data-form=design]").elements[target].value;
   const photos = (state.collection.photos || []).filter(
     (p) => !p.type || p.type === "image",
   );
   modal(
-    "Choose cover photo",
+    target === "mobileCoverId" ? "Choose mobile cover photo" : "Choose desktop cover photo",
     `<p class="muted">Choose a photograph from this collection. Your selection updates the preview immediately.</p><div class="cover-photo-picker">${photos.map((p) => `<button type="button" data-action="select-cover-photo" data-id="${esc(p.id)}" aria-label="Choose ${esc(p.filename)}" aria-pressed="${p.id === selected}"><img src="${safeUrl(p.thumbnailUrl || p.url)}" alt="${esc(p.filename)}" loading="lazy" decoding="async"><span>${esc(p.filename)}</span>${p.id === selected ? "<b>✓ Selected</b>" : ""}</button>`).join("") || "<p>Add photographs to choose a cover.</p>"}</div>`,
   );
   $("#dialog").classList.add("cover-picker-dialog");
@@ -1020,15 +1023,28 @@ document.addEventListener("click", async (e) => {
         .forEach((button) => button.classList.toggle("active", button === b));
     }
     if (a === "choose-cover") coverPicker();
+    if (a === "choose-mobile-cover") coverPicker("mobileCoverId");
+    if (a === "reset-mobile-cover") {
+      const form = $("form[data-form=design]");
+      form.elements.mobileCoverId.value = "";
+      $(".mobile-cover-image").src = $(".design-cover-image")?.src || "";
+      $("#mobile-focal-controls").hidden = true;
+      $("#mobile-cover-status").textContent = "Using the desktop cover and its positioning.";
+      sendDesignPreview();
+    }
     if (a === "cover-focal")
       $("#focal-controls").hidden = !$("#focal-controls").hidden;
     if (a === "select-cover-photo") {
       const photo = state.collection.photos.find((p) => p.id === b.dataset.id);
       if (!photo) return;
-      $("form[data-form=design]").elements.coverId.value = photo.id;
-      document
-        .querySelectorAll(".design-cover-image")
-        .forEach((img) => (img.src = photo.thumbnailUrl || photo.url));
+      const form = $("form[data-form=design]");
+      form.elements[coverPickerTarget].value = photo.id;
+      const mobile = coverPickerTarget === "mobileCoverId";
+      document.querySelectorAll(mobile ? ".mobile-cover-image" : ".design-cover-image").forEach(img => img.src = photo.thumbnailUrl || photo.url);
+      if (mobile) {
+        $("#mobile-focal-controls").hidden = false;
+        $("#mobile-cover-status").textContent = "Separate mobile cover selected.";
+      } else if (!form.elements.mobileCoverId.value) $(".mobile-cover-image").src = photo.thumbnailUrl || photo.url;
       $("#dialog").close();
       sendDesignPreview();
     }

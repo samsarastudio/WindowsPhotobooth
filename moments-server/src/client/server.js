@@ -585,7 +585,11 @@ export function createClientApp(options = {}) {
         c.coverId = b.coverId;
       }
       if (b.settings) c.settings = sanitizeSettings(b.settings, c.settings);
-      if (b.design) c.design = { ...c.design, ...b.design };
+      if (b.design) {
+        if (b.design.mobileCoverId && !db.prepare("SELECT id FROM photos WHERE id=? AND collectionId=? AND type='image'").get(b.design.mobileCoverId, c.id))
+          throw fail(400, "Mobile cover must be a photo in this collection");
+        c.design = { ...c.design, ...b.design };
+      }
       saveCollection(c);
       if (
         b.settings &&
@@ -672,6 +676,7 @@ export function createClientApp(options = {}) {
           Date.now(),
         );
         if (p.id === source.coverId) c.coverId = id;
+        if (p.id === source.design.mobileCoverId) c.design.mobileCoverId = id;
       }
       saveCollection(c);
       res.status(201).json(full(c, req));

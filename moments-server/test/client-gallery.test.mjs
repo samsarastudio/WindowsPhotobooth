@@ -6,6 +6,24 @@ import path from "node:path";
 import sharp from "sharp";
 import { createClientApp } from "../src/client/server.js";
 
+test("Separate mobile covers persist, validate membership and remap on collection copy", async (t) => {
+  const f = await fixture(t), c = await f.create({ status: 'published' }), other = await f.create();
+  const wide = await f.upload(c.id), tall = await f.upload(c.id), outsider = await f.upload(other.id);
+  const route = '/api/admin/collections/' + c.id;
+  assert.equal((await f.call(route, 'PATCH', { design: { mobileCoverId: outsider.id } }, f.admin)).status, 400);
+  const saved = await f.call(route, 'PATCH', { coverId: wide.id, design: { mobileCoverId: tall.id, mobileFocalX: 25, mobileFocalY: 70 } }, f.admin);
+  assert.equal(saved.status, 200);
+  const publicGallery = (await f.call('/api/gallery/' + c.slug)).body;
+  assert.equal(publicGallery.coverId, wide.id);
+  assert.equal(publicGallery.design.mobileCoverId, tall.id);
+  assert.equal(publicGallery.design.mobileFocalY, 70);
+  const copy = await f.call(route + '/duplicate', 'POST', {}, f.admin);
+  assert.equal(copy.status, 201);
+  assert.notEqual(copy.body.design.mobileCoverId, tall.id);
+  assert.ok(copy.body.photos.some(p => p.id === copy.body.design.mobileCoverId));
+  assert.equal((await f.call(route, 'PATCH', { design: { mobileCoverId: '' } }, f.admin)).status, 200);
+});
+
 test("Move to first is admin-only and preserves other photos and collections", async (t) => {
   const f = await fixture(t);
   const c = await f.create({ status: "published" });
