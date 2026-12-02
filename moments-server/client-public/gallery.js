@@ -220,18 +220,6 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
       div.innerHTML = `${brand.terms ? '<button data-action="terms">Terms of use</button>' : ""}${brand.privacy ? '<button data-action="privacy">Privacy</button>' : ""}${settings().galleryAssist ? '<button data-action="help">Gallery guide</button>' : ""}`;
       footer.append(div);
     }
-    let seen = false;
-    try {
-      seen = localStorage.getItem("inmoment.essential-notice") === "yes";
-    } catch {}
-    if (brand.cookieBanner && !seen) {
-      const note = document.createElement("aside");
-      note.className = "cookie-note";
-      note.setAttribute("aria-label", "Cookie information");
-      note.innerHTML =
-        '<p>This gallery uses essential cookies to remember your access and favorite selections. No optional analytics cookies are loaded.</p><button data-action="cookie-dismiss">Understood</button>';
-      app.append(note);
-    }
     let dismissed = false;
     try {
       dismissed =
@@ -653,8 +641,9 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
       media.innerHTML = `<video src="${esc(photoUrl(p))}" controls playsinline preload="metadata"></video>`;
     else if (p.type === "embed") {
       const url = embedUrl(p.url || p.embedUrl);
-      media.innerHTML = url
-        ? `<iframe src="${esc(url)}" title="${esc(p.filename || "Video")}" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>`
+      media.innerHTML = url && !window.inmomentExternalMediaAllowed?.()
+        ? '<div><p>Playing this video connects to an external provider.</p><button data-action="external-media">Choose video privacy settings</button></div>'
+        : url ? `<iframe src="${esc(url)}" title="${esc(p.filename || "Video")}" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>`
         : "<p>This video cannot be embedded.</p>";
     } else {
       // Switch to the selected photo immediately. A slow full-resolution load
@@ -1027,6 +1016,9 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
         case "download":
           download();
           break;
+        case "external-media":
+          window.dispatchEvent(new Event("inmoment:privacy-open"));
+          break;
         case "viewer-first": {
           if (!collection.canManagePhotos) break;
           const selected = visiblePhotos[viewerIndex];
@@ -1108,6 +1100,12 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     ) {
       e.preventDefault();
       toggleSlideshow();
+    }
+  });
+  window.addEventListener("inmoment:privacy-changed", () => {
+    if (viewer.open && visiblePhotos[viewerIndex]?.type === "embed") {
+      viewerPhotoId = null;
+      paintViewer();
     }
   });
   const resetViewerGestures = bindViewerGestures(

@@ -1,0 +1,118 @@
+{
+  "privacy": {
+    "title": "Privacy and photo services",
+    "sections": [
+      {
+        "heading": "Who operates these services",
+        "body": "Inmomentservices operates these photo services in Ontario, Canada. Contact hello@inmomentservices.com for privacy questions, access, corrections, consent withdrawal or deletion requests."
+      },
+      {
+        "heading": "Information used to provide the service",
+        "body": "Depending on the service and event settings, we process uploaded or captured photos, captions, guest display names, email addresses supplied for gallery access, downloads or favorites, and technical information needed for security. Event hosts control gallery access, visibility, moderation and expiry. Do not upload images without permission from the people depicted."
+      },
+      {
+        "heading": "Who can see photographs",
+        "body": "Photos may be visible to the event host, invited clients or other guests according to the event settings. A shareable link may be forwarded. Ask the host before sharing sensitive photographs. Public mosaic walls display photos enabled for that wall."
+      },
+      {
+        "heading": "Downloads, email and marketing",
+        "body": "Some shared galleries and albums request an email before download to maintain a delivery record. This does not subscribe you to marketing. Marketing consent, where offered, is separate and optional. Use the unsubscribe link in marketing messages to withdraw that consent. Direct photo QR downloads remain direct where configured."
+      },
+      {
+        "heading": "Children and permission",
+        "body": "A parent or guardian should manage participation and permissions for children who cannot meaningfully consent. Contact us or the event host to restrict access to or request removal of a child’s photograph. A child’s image must not be used for marketing merely because it was captured at an event."
+      },
+      {
+        "heading": "Service providers and retention",
+        "body": "Hosting, traffic protection, email delivery and any selected image-processing providers may process data needed to deliver the service. Specific providers and optional features depend on the deployment. Gallery expiry is set by the host or agreed package; access ending is not a guarantee of immediate erasure from backups or downloaded copies. Request current retention details from us. We do not sell personal information."
+      },
+      {
+        "heading": "Your choices and requests",
+        "body": "Email hello@inmomentservices.com to request access, correction, restriction or deletion. Include the event or collection link and enough information to locate your data. Do not send identity documents or passwords in the initial message. We may verify authority before acting; limited legal or security records may need to be retained. Files downloaded by other guests are outside our direct control."
+      },
+      {
+        "heading": "Existing business privacy policy",
+        "body": "The business website policy and package details are available at https://inmomentservices.com/privacy. These service-specific notes explain the gallery, Live and booth delivery functions. Material changes to data use may require fresh consent; continued browsing alone is not consent to a new optional purpose."
+      }
+    ],
+    "updated": "2026-12-02"
+  },
+  "terms": {
+    "title": "Terms of use",
+    "sections": [
+      {
+        "heading": "Using InMoment photo services",
+        "body": "Use these services only for lawful photo sharing and delivery. Upload only material you have permission to share, including permission relating to people depicted and any required parent or guardian permission. Do not bypass access controls, impersonate others, or upload harmful or infringing material."
+      },
+      {
+        "heading": "Your photographs",
+        "body": "Uploading does not transfer ownership of your photographs. The service needs permission to store, process and display them according to the event and gallery settings. Separate permission is needed for unrelated promotional use. Respect the photographer’s copyright and any licence that accompanies delivered images."
+      },
+      {
+        "heading": "Access and availability",
+        "body": "Hosts may moderate photos, restrict access or close an event. Download any files you wish to keep before the announced expiry. Contact the host or hello@inmomentservices.com about incorrect access, removal or delivery issues."
+      },
+      {
+        "heading": "Bookings and purchases",
+        "body": "There is no payment checkout on these sites. Event bookings, print purchases and other paid services are subject to the written quote or agreement provided for that purchase. Nothing on this page removes rights available under applicable law."
+      }
+    ],
+    "updated": "2026-12-02"
+  },
+  "refunds": {
+    "title": "Purchases, cancellations and refunds",
+    "sections": [
+      {
+        "heading": "No website checkout",
+        "body": "These sites do not collect payment or sell a subscription through an online checkout. Using the gallery does not create a paid order."
+      },
+      {
+        "heading": "Separate bookings or physical purchases",
+        "body": "For an event booking or physical purchase arranged separately, consult the written quote, receipt or agreement for its price, taxes, cancellation and refund terms. No blanket “no refunds” rule is imposed here. Contact hello@inmomentservices.com with your booking or purchase reference for help. Applicable consumer rights remain unaffected."
+      }
+    ],
+    "updated": "2026-12-02"
+  },
+  "cookies": {
+    "title": "Cookies and privacy preferences",
+    "sections": [
+      {
+        "heading": "Essential storage",
+        "body": "These services use cookies or browser storage for access sessions, security, favorites, delivery preferences and privacy choices. Clearing browser data can sign you out or remove remembered choices."
+      },
+      {
+        "heading": "External video services",
+        "body": "Embedded YouTube or Vimeo videos can send your IP address and device information to that provider. Client Gallery asks before loading these players. You can allow or reject external videos and change this choice using Privacy preferences. Rejecting does not prevent viewing photographs."
+      },
+      {
+        "heading": "Analytics",
+        "body": "These preferences control external videos, not marketing subscriptions. The main business website has a separate optional analytics choice. For information about traffic-protection processing or other service providers, read the privacy policy or contact hello@inmomentservices.com."
+      }
+    ],
+    "updated": "2026-12-02"
+  },
+  "business": {
+    "title": "Business details",
+    "sections": [
+      {
+        "heading": "Inmomentservices",
+        "body": "Ontario, Canada. Public privacy and support contact: hello@inmomentservices.com. Website: https://inmomentservices.com. For legal entity, mailing or booking details required for your transaction, contact us before entering an agreement."
+      }
+    ],
+    "updated": "2026-12-02"
+  },
+  "deletion": {
+    "title": "Request access, correction or deletion",
+    "sections": [
+      {
+        "heading": "Contact the privacy team",
+        "body": "Send a request to hello@inmomentservices.com. Identify the service, event or collection link and what you want accessed, corrected or removed. If acting for a child or another person, explain your authority. Do not include passwords, download tokens or identity documents in the initial email."
+      },
+      {
+        "heading": "What happens next",
+        "body": "This is a request route, not an automatic erase button. We will need to locate the records and verify the requester’s authority before taking action. Tell us if a photograph is exposing a child or causing immediate harm so access can be reviewed promptly. Ask for confirmation of the outcome and any retention exceptions."
+      }
+    ],
+    "updated": "2026-12-02"
+  }
+}

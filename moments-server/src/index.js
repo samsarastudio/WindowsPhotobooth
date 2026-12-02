@@ -1,3 +1,4 @@
+import { registerServicePolicies } from './service-policies.js';
 import { boothPackagesRouter, adminBoothPackagesRouter } from './routes/booth-packages.js';
 import { portraitJobsRouter, initPortraitJobs } from './routes/portrait-jobs.js';
 import { gameRouter, adminGameRouter } from './routes/game.js';
@@ -41,6 +42,7 @@ app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=()');
   next();
 });
+registerServicePolicies(app);
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => {

@@ -11,6 +11,7 @@ function fixture(){
   viewerIndex:0,viewerRequest:0,viewerPhotoId:null,viewer:{open:true},collection:{brand:{}},slideTimer:null,
   settings:()=>({favoritesEnabled:false,slideshow:false}),canDownloadPhoto:()=>false,
   photoUrl:p=>p.url,thumbUrl:p=>p.thumbnailUrl,resetViewerGestures:()=>{},
+  window:{inmomentExternalMediaAllowed:()=>false},embedUrl:url=>url,esc:value=>value,
   Image:class {constructor(){images.push(this);}},
   setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout:()=>{},
   document:{getElementById:id=>{if(!nodes.has(id))nodes.set(id,{setAttribute(){},removeAttribute(){},replaceChildren(image){this.firstChild=image;}});return nodes.get(id);}}
@@ -59,4 +60,16 @@ test('Mobile viewer keeps one image node with no redundant replacement',async()=
  assert.equal(f.nodes.get('viewer-media').firstChild,f.images[0]);
  await f.paint();
  assert.equal(f.images.length,1);
+});
+
+test('External video iframe is blocked before consent and removed after revocation', async () => {
+ const f=fixture(); f.context.visiblePhotos=[{id:'video',type:'embed',url:'https://www.youtube-nocookie.com/embed/example'}];
+ await f.paint();
+ assert.ok(!f.nodes.get('viewer-media').innerHTML.includes('<iframe'));
+ f.context.window.inmomentExternalMediaAllowed=()=>true;
+ f.context.viewerPhotoId=null; await f.paint();
+ assert.ok(f.nodes.get('viewer-media').innerHTML.includes('<iframe'));
+ f.context.window.inmomentExternalMediaAllowed=()=>false;
+ f.context.viewerPhotoId=null; await f.paint();
+ assert.ok(!f.nodes.get('viewer-media').innerHTML.includes('<iframe'));
 });

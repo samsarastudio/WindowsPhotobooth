@@ -1,3 +1,4 @@
+import { registerServicePolicies } from "../service-policies.js";
 import express from "express";
 import QRCode from "qrcode";
 import { captureDate } from "./capture-date.js";
@@ -156,6 +157,7 @@ export function createClientApp(options = {}) {
       res.set("Cache-Control", "no-store");
     next();
   });
+  registerServicePolicies(app);
   app.use(express.json({ limit: "2mb" }));
   app.use((req, res, next) => {
     req.cookies = Object.fromEntries(

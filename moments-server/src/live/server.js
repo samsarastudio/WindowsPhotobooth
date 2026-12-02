@@ -1,3 +1,4 @@
+import { registerServicePolicies } from '../service-policies.js';
 import {applyPhotoBranding} from './photo-branding.js';
 import {photoLooks,applyPhotoLook} from '../../live-public/photo-looks.js';
 import {registerGalleryWall} from './gallery-wall.js';
@@ -75,6 +76,7 @@ export function createLiveApp(options = {}) {
     }
     next();
   });
+  registerServicePolicies(app);
   const buckets = new Map();
   const limit = (req, key, max = 20) => {
     const time = now();
