@@ -1,7 +1,7 @@
 import {themes,sizes} from '../../client-public/album-model.js';
 export function albumPolicy(settings={}){
  const p=settings.albumPolicy||{};
- return {enabled:!!settings.albumsEnabled,uploadsEnabled:!!p.uploadsEnabled,downloadsEnabled:p.downloadsEnabled!==false,minPages:p.minPages||1,maxPages:p.maxPages||24,templates:p.templates||themes.map(t=>t.id),sizes:p.sizes||Object.keys(sizes)};
+ return {enabled:!!settings.albumsEnabled,uploadsEnabled:!!p.uploadsEnabled,downloadsEnabled:p.downloadsEnabled!==false,minPages:p.minPages||1,maxPages:p.maxPages||24,templates:p.templates||themes.map(t=>t.id),sizes:settings.albumProduct==='mini'?['mini']:p.sizes||Object.keys(sizes)};
 }
 export function validatePolicy(input={}){
  const fail=message=>{throw Object.assign(new Error(message),{status:400});};

@@ -16,30 +16,24 @@
   const panel = document.createElement('dialog');
   panel.className = 'service-privacy-panel';
   panel.setAttribute('aria-labelledby', 'service-privacy-heading');
-  panel.innerHTML = '<h2 id="service-privacy-heading">Your privacy choices</h2><p>Essential storage supports access, security and remembered choices. External videos are optional and may share device information with their provider. Photograph viewing and downloads work without them.</p><p><a href="/legal/cookies">Read the cookie policy</a></p><div class="service-privacy-actions"><button type="button" data-choice="false">Essential only</button><button type="button" data-choice="true">Allow external videos</button></div>';
+  const open = (externalVideos = false) => {
+    panel.innerHTML = '<h2 id="service-privacy-heading">Your privacy</h2><p>We remember your choices so you can enjoy your gallery without entering them again.</p>' +
+      (externalVideos ? '<p>Videos from other websites stay off until you allow them. Playing a video shares information with its provider.</p>' : '') +
+      '<p><a href="/legal/privacy">Privacy policy</a> · <a href="/legal/cookies">Cookies</a></p><div class="service-privacy-actions"><button type="button" data-choice="false">' + (externalVideos ? 'Keep videos off' : 'Done') + '</button>' +
+      (externalVideos ? '<button type="button" data-choice="true">Allow videos</button>' : '') + '</div>';
+    if (!panel.open) panel.showModal();
+  };
   document.body.append(panel);
-  const open = () => { if (!panel.open) panel.showModal(); };
-  footer.querySelector('[data-preferences]').addEventListener('click', open);
-  window.addEventListener('inmoment:privacy-open', open);
+  footer.querySelector('[data-preferences]').addEventListener('click', () => open(!!document.querySelector('[data-action="external-media"], iframe[src*="youtube"], iframe[src*="vimeo"]')));
+  window.addEventListener('inmoment:privacy-open', () => open(true));
   panel.addEventListener('click', event => {
     const choice = event.target.closest('[data-choice]');
     if (!choice) return;
-    const externalMedia = choice.dataset.choice === 'true';
+    const externalMedia = panel.querySelector('[data-choice="true"]') ? choice.dataset.choice === 'true' : window.inmomentExternalMediaAllowed();
     try { localStorage.setItem(key, JSON.stringify({ version: 1, externalMedia, expires: Date.now() + 180 * 86400000 })); } catch {}
     panel.close();
     window.dispatchEvent(new CustomEvent('inmoment:privacy-changed', { detail: { externalMedia } }));
     footer.querySelector('button').focus();
   });
-  // No blocking first-visit prompt on direct-delivery routes.
-  if (!read() && !/^\/(q|download|qr-scan)(\/|\.|$)/.test(location.pathname)) {
-    const notice = document.createElement('aside');
-    notice.className = 'service-cookie-notice';
-    notice.setAttribute('aria-label', 'Privacy choices');
-    notice.innerHTML = '<p>Optional external videos are off. Essential storage keeps this service working.</p><button type="button">Privacy preferences</button><button type="button">Essential only</button>';
-    document.body.append(notice);
-    const [preferences, reject] = notice.querySelectorAll('button');
-    preferences.onclick = open;
-    reject.onclick = () => panel.querySelector('[data-choice="false"]').click();
-    window.addEventListener('inmoment:privacy-changed', () => notice.remove(), { once: true });
-  }
+  // Photo galleries need no video prompt. Ask when a guest chooses an external video.
 })();

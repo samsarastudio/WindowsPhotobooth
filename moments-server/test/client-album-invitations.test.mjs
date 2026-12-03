@@ -7,10 +7,11 @@ test('Private album invitations scope uploads, templates, sizes, limits and revo
  const admin=(await call('/api/admin/login','POST',{password:'album-test-password'})).cookie;
  const policy={enabled:true,uploadsEnabled:true,downloadsEnabled:true,minPages:2,maxPages:2,templates:['linen'],sizes:['mini']};
  assert.equal((await call('/api/admin/album-invitations','POST',{title:'Private client',policy})).status,401);
- const created=await call('/api/admin/album-invitations','POST',{title:'Private client',policy},admin);assert.equal(created.status,201,JSON.stringify(created.body));const invitation=created.body,endpoint='/api/albums/'+invitation.slug;
+ const created=await call('/api/admin/album-invitations','POST',{title:'Private client',product:'mini',policy:{...policy,sizes:['landscape']}},admin);assert.equal(created.status,201,JSON.stringify(created.body));const invitation=created.body,endpoint='/api/albums/'+invitation.slug;
  assert.ok(invitation.qr.startsWith('data:image/png;base64,'));assert.equal((await call(endpoint)).status,404);assert.equal((await call('/album-studio/'+invitation.slug)).status,404);
  const link=new URL(invitation.url).pathname,grant=await call(link);assert.equal(grant.status,302);const guest=grant.cookie;
- const state=await call(endpoint,'GET',null,guest);assert.equal(state.status,200);assert.deepEqual(state.body.collection.policy.templates,['linen']);
+ const state=await call(endpoint,'GET',null,guest);assert.equal(state.status,200);assert.deepEqual(state.body.collection.policy.templates,['linen']);assert.equal(state.body.collection.product,'mini');assert.deepEqual(state.body.collection.policy.sizes,['mini']);
+ const changed=await call('/api/admin/album-settings/'+invitation.slug,'PUT',{...policy,sizes:['landscape']},admin);assert.equal(changed.status,200);assert.deepEqual(changed.body.sizes,['mini']);
  assert.equal((await call('/api/gallery/'+invitation.slug,'GET',null,guest)).status,404);
  async function upload(cookie){const form=new FormData();form.append('files',new Blob([await sharp({create:{width:400,height:600,channels:3,background:'#ac9'}}).jpeg().toBuffer()],{type:'image/jpeg'}),'portrait.jpg');const r=await fetch(base+endpoint+'/uploads',{method:'POST',headers:{cookie},body:form});return{status:r.status,body:await r.json()};}
  assert.equal((await upload('')).status,403);const uploaded=await upload(guest);assert.equal(uploaded.status,201,JSON.stringify(uploaded.body));const id=uploaded.body.photos[0].id;

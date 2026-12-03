@@ -48,3 +48,8 @@ Text suggestions are editable original copy in `client-public/album-model.js`.
 Approval enforcement, owner isolation, stale-save conflict, cross-collection IDs, privacy revocation and layout bounds are covered. PDF visual evidence is saved under `deliverables/client-album-studio` during local validation. Real iPhone/Android hardware is not simulated by desktop viewport checks.
 
 Validation: 33 tests passed. Desktop browser autofill, save and submission were exercised; native number-input reordering and a 390px mobile viewport were checked without horizontal overflow. Botanical and midnight PDF pages were visually inspected. No production deployment or physical-device test was performed.
+
+### Standalone mini album orders
+In Private album invitations, choose **4 × 3 Mini Album** for a dedicated landscape mini album, including customer orders from Amazon. Each customer receives a private upload link and QR; this is not a public storefront or an Amazon API integration. Mini invitations remain restricted to 4 × 3 inches even if size settings are changed. Administrators select permitted templates and page limits; downloads require approval. Choose Custom digital album for other sizes.
+
+Photo-only galleries no longer show a video consent banner. Privacy information remains in the footer; external video permission is requested when the guest selects an external video.
