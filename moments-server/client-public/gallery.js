@@ -1,3 +1,4 @@
+import { scheduleAlbumIntro } from "/client-assets/album-intro.js";
 import { galleryCovers } from "/client-assets/gallery-covers.js";
 import { layoutPhotos } from "/client-assets/gallery-layout.js";
 import { observeImages } from "/client-assets/lazy-images.js";
@@ -463,6 +464,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     );
     renderPhotos();
     if (!studioPreview) extras();
+    scheduleAlbumIntro(c, studioPreview);
     if (!quickPhotoOpened && !studioPreview) {
       const photoId = new URLSearchParams(location.search).get("photo");
       if (photoId) {
