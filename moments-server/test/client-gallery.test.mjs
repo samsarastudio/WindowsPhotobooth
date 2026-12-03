@@ -6,6 +6,18 @@ import path from "node:path";
 import sharp from "sharp";
 import { createClientApp } from "../src/client/server.js";
 
+test('Download activity names the collection and distinguishes single photos from entire galleries',async t=>{
+ const f=await fixture(t),c=await f.create({title:'Delivery story',status:'published'}),p=await f.upload(c.id);await f.upload(c.id);
+ const route='/api/gallery/'+c.slug+'/download';
+ const single=await f.call(route,'POST',{email:'reader@example.com',size:'original',photoIds:[p.id]});assert.equal(single.status,200);
+ let rows=(await f.call('/api/admin/activity?collectionId='+c.id,'GET',null,f.admin)).body;
+ let row=rows.find(r=>r.type==='download.created');assert.equal(row.label,'Individual photo download requested');assert.equal(row.collectionTitle,'Delivery story');assert.equal(row.photos.length,1);assert.ok(row.photos[0].thumbnailUrl.includes(p.id));assert.equal(row.metadata,undefined);
+ const response=await fetch(new URL(single.body.url,f.base));await response.arrayBuffer();
+ rows=(await f.call('/api/admin/activity?collectionId='+c.id,'GET',null,f.admin)).body;assert.equal(rows.find(r=>r.type==='download.created').label,'Individual photo downloaded');
+ const full=await f.call(route,'POST',{email:'reader@example.com',size:'original'});assert.equal(full.status,200);const zip=await fetch(new URL(full.body.url,f.base));await zip.arrayBuffer();
+ rows=(await f.call('/api/admin/activity?collectionId='+c.id,'GET',null,f.admin)).body;row=rows.find(r=>r.label==='Entire gallery downloaded');assert.ok(row);assert.equal(row.photos.length,0);assert.match(row.summary,/2 photos/);
+});
+
 test("Separate mobile covers persist, validate membership and remap on collection copy", async (t) => {
   const f = await fixture(t), c = await f.create({ status: 'published' }), other = await f.create();
   const wide = await f.upload(c.id), tall = await f.upload(c.id), outsider = await f.upload(other.id);

@@ -14,6 +14,14 @@ Adaptation: original InMoment editor and original AI-generated stationery, not c
 
 ## Use
 
+Collection settings now include **Albums**, linking to the collection's album controls. Administrators can enable/disable album making, choose permitted templates and sizes, allow/block approved PDF downloads, and set minimum/maximum photo pages (1–60, cover additional). Equal bounds require an exact page count. Limits are checked again when saving, submitting, approving and downloading. Drafts may have fewer than the minimum while being edited.
+
+**Private album invitations** in Client Studio opens `/admin/albums`. Admin creates a named standalone workspace and receives a private link and downloadable QR. Clients can upload only through an active invitation with uploads enabled. Invitations expire and can be revoked or replaced; revocation also blocks photo access. A replacement link invalidates old access. Standalone workspaces are draft collections excluded from public galleries. Anyone holding the invitation can access that client's workspace, so send it privately. Limits: 20 files per upload, 20 MB each, 200 photographs per invitation.
+
+The **4 × 3 inches** mini format exports a 288 × 216-point PDF. Its typography scales with the smaller page. It appears in Page shape when allowed by that collection's settings.
+
+Activity distinguishes individual/selected photographs, entire-gallery downloads and album PDFs. Individual/selected downloads include up to eight photo thumbnails and filenames. Collection titles replace internal IDs. Download requests are marked completed when the server finishes sending the response; this cannot confirm saving to a device. Historical count-only records cannot recover photo identities and are labelled accordingly. Download allowance accounting remains unchanged.
+
 Deploy `codex/client-gallery` to the **Client** service. Do not deploy this branch over Live/Gallery. No new environment variables or dependencies. The `client_albums` SQLite table/index are created automatically; include `client.sqlite` in the existing backup routine.
 
 Admin: Collection → Album studio → enable for guests. Guest: gallery footer → Create your digital album. Existing gallery gates apply. Drafts are private to a persistent owner cookie in the same browser; admins can review all drafts within the collection. Clearing browser cookies loses guest access to that draft; admins can still see it. No cross-device sign-in synchronization yet.

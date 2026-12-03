@@ -16,7 +16,7 @@ export const themes = [
  {id:'winter',name:'Home for the holidays',category:'Seasonal',paper:'#f4f1e8',ink:'#2f4a3b',accent:'#a45f4e',title:'The warmth of home',subtitle:'Gathered together, year after year',art:'linen.jpg',cover:'split',sequence:['pair','mosaic','polaroid','story'],font:'serif'}
 ];
 export const layouts=['editorial','mosaic','hero','pair','triptych','grid','contact','story','polaroid','fullbleed'];
-export const sizes={landscape:[792,576],square:[720,720],portrait:[576,792]};
+export const sizes={mini:[288,216],landscape:[792,576],square:[720,720],portrait:[576,792]};
 export const covers=['editorial','split','band','fullbleed'];
 export const themeFor=id=>themes.find(t=>t.id===id)||themes[0];
 export const ratio=p=>Math.max(.3,Math.min(3,(+p?.width||4)/(+p?.height||3)));
@@ -59,7 +59,7 @@ export function coverScene(album,photo){
  return{photo:{x:.045,y:.24,w:.91,h:.71},title:{x:.055,y:.06,w:.89,h:.11},subtitle:{x:.055,y:.175,w:.89,h:.05},fit:'contain',align:'center',overlay:false};
 }
 export function hasPageCopy(page){return !!(page.title?.trim()||page.body?.trim());}
-export function typography(album,page,cover=false){return{title:cover?42:page?.layout==='story'?34:30,caption:12,titleFont:album.font==='sans'?'AlbumSans':'AlbumDisplay',captionFont:'AlbumSans'};}
+export function typography(album,page,cover=false){const scale=Math.min(1,(sizes[album.size]?.[0]||792)/792);return{title:(cover?42:page?.layout==='story'?34:30)*scale,caption:12*scale,titleFont:album.font==='sans'?'AlbumSans':'AlbumDisplay',captionFont:'AlbumSans'};}
 export function pageText(page){return page.layout==='story'?{title:{x:.055,y:.27,w:.26,h:.25},body:{x:.055,y:.55,w:.26,h:.27},align:'left'}:{title:{x:.055,y:.025,w:.89,h:.09},body:{x:.055,y:.925,w:.89,h:.045},align:'center'};}
 export function autoPages(ids,count=4,layout='mosaic',theme='minimal'){
  const pages=[],t=themeFor(theme);for(let i=0;i<ids.length;i+=count){const n=pages.length;pages.push({id:crypto.randomUUID(),photoIds:ids.slice(i,i+count),layout:layout==='template'?t.sequence[n%t.sequence.length]:layout,title:'',body:'',fit:'contain',background:'paper',frame:'none',decoration:'none',adjustments:[]});}return pages;

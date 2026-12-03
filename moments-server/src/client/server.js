@@ -1,4 +1,6 @@
 import { registerServicePolicies } from "../service-policies.js";
+import {activityView} from './activity-view.js';
+import { invitationAccess } from './album-invitations.js';
 import { registerClientAlbums } from "./albums.js";
 import express from "express";
 import QRCode from "qrcode";
@@ -130,6 +132,7 @@ export function createClientApp(options = {}) {
  CREATE TABLE IF NOT EXISTS download_tokens(token TEXT PRIMARY KEY,collectionId TEXT NOT NULL,payload TEXT NOT NULL,expires INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS photos_collection ON photos(collectionId,position);
  CREATE INDEX IF NOT EXISTS activity_collection ON activity(collectionId,createdAt);`);
+  if(!db.prepare('PRAGMA table_info(activity)').all().some(c=>c.name==='metadata'))db.exec("ALTER TABLE activity ADD COLUMN metadata TEXT NOT NULL DEFAULT '{}'");
   db.prepare("INSERT OR IGNORE INTO settings VALUES(1,?)").run(
     JSON.stringify({
       brandName: "In Moment",
@@ -181,17 +184,20 @@ export function createClientApp(options = {}) {
   });
   const cfg = () =>
     parse(db.prepare("SELECT value FROM settings WHERE id=1").get().value);
-  const audit = (collectionId, type, mail = "", detail = "") =>
-    db
-      .prepare("INSERT INTO activity VALUES(?,?,?,?,?,?)")
+  const audit = (collectionId, type, mail = "", detail = "", metadata={}) => {
+    const id=uid();db
+      .prepare("INSERT INTO activity(id,collectionId,type,email,detail,createdAt,metadata) VALUES(?,?,?,?,?,?,?)")
       .run(
-        uid(),
+        id,
         collectionId || null,
         type,
         mail,
         clean(detail, 2000),
         Date.now(),
+        JSON.stringify(metadata),
       );
+    return id;
+  };
   function cookie(res, name, value, maxAge = 7 * 86400000) {
     res.cookie(name, value, {
       httpOnly: true,
@@ -264,6 +270,7 @@ export function createClientApp(options = {}) {
     );
   }
   function canView(req, c) {
+    if(c.settings.albumStandalone) return !!session(req,'admin') || (req.path.startsWith('/media/') && invitationAccess(db,req,c));
     if (session(req, "admin")) return true;
     return (
       active(c) &&
@@ -273,6 +280,7 @@ export function createClientApp(options = {}) {
     );
   }
   function guard(req, c) {
+    if(c.settings.albumStandalone && !session(req,'admin')) { if((req.path.startsWith('/media/')||req.path.startsWith('/api/albums/')||req.path.startsWith('/album-studio/')) && invitationAccess(db,req,c)) return; throw fail(404,'This album invitation is not available'); }
     if (!active(c) && !session(req, "admin"))
       throw fail(404, "This collection is not available");
     if (
@@ -523,7 +531,7 @@ export function createClientApp(options = {}) {
     res.json({ ok: true, emailEnabled: !!mailer, baseUrl: base }),
   );
   app.use("/api/admin", admin);
-  registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate});
+  registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate,base});
   app.get("/api/admin/collections", (req, res) =>
     res.json(
       db
@@ -1346,7 +1354,7 @@ export function createClientApp(options = {}) {
   }
   app.get("/api/admin/activity", (req, res) =>
     res.json(
-      req.query.collectionId
+      (req.query.collectionId
         ? db
             .prepare(
               "SELECT * FROM activity WHERE collectionId=? ORDER BY createdAt DESC LIMIT 2000",
@@ -1356,7 +1364,7 @@ export function createClientApp(options = {}) {
             .prepare(
               "SELECT * FROM activity ORDER BY createdAt DESC LIMIT 2000",
             )
-            .all(),
+            .all()).map(row=>activityView(db,row)),
     ),
   );
   app.delete("/api/admin/activity", (req, res) => {
@@ -1923,13 +1931,13 @@ export function createClientApp(options = {}) {
         throw fail(403, "This collection has reached its download allowance");
       const token = crypto.randomBytes(32).toString("base64url");
       db.transaction(() => {
+        const activityId=audit(c.id,"download.created",mail,String(photos.length),{kind:!req.body.photoIds?'gallery':photos.length===1?'photo':'selection',status:'requested',size,photos:photos.map(p=>({id:p.id,filename:p.filename}))});
         db.prepare("INSERT INTO download_tokens VALUES(?,?,?,?)").run(
           hash(token),
           c.id,
-          JSON.stringify({ ids: photos.map((p) => p.id), size, email: mail }),
+          JSON.stringify({ ids: photos.map((p) => p.id), size, email: mail,activityId }),
           Date.now() + 15 * 60000,
         );
-        audit(c.id, "download.created", mail, String(photos.length));
       })();
       res.json({ url: "/download/" + token });
     }),
@@ -1969,6 +1977,7 @@ export function createClientApp(options = {}) {
               c.settings.downloadSetIds.includes(p.setId)),
         );
       if (!photos.length) throw fail(404, "Photos no longer available");
+      res.once('finish',()=>{if(res.statusCode<400&&payload.activityId){const row=db.prepare('SELECT metadata FROM activity WHERE id=? AND collectionId=?').get(payload.activityId,c.id);if(row){let metadata={};try{metadata=JSON.parse(row.metadata);}catch{}metadata.status='served';metadata.servedAt=Date.now();db.prepare('UPDATE activity SET metadata=? WHERE id=?').run(JSON.stringify(metadata),payload.activityId);}}});
       const source = (p) =>
         fs.existsSync(path.join(data, "originals", p.storage + ".source"))
           ? path.join(data, "originals", p.storage + ".source")

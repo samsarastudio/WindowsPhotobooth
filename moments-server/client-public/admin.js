@@ -139,7 +139,7 @@ const empty = (title, description, action = "") =>
   `<div class="empty"><div class="empty-mark">◇</div><h2>${esc(title)}</h2><p>${esc(description)}</p>${action}</div>`;
 function shell(content, title = "Client Gallery") {
   $("#app").innerHTML =
-    `<input id="asset-picker" class="hidden" type="file" accept="image/*"><input id="folder-picker" class="hidden" type="file" webkitdirectory multiple accept="image/*,video/mp4,video/webm"><div class="studio"><aside class="sidebar"><a class="brand" href="/admin">inmoment<span>CLIENT STUDIO</span></a><div class="nav-label">Your workspace</div><nav class="nav">${navs.map(([id, icon, label]) => `<button data-action="nav" data-view="${id}" class="${state.view === id ? "active" : ""}"><span class="glyph" aria-hidden="true">${icon}</span>${label}</button>`).join("")}</nav><div class="sidebar-foot">Beautifully delivered.<br>Every moment, together.</div></aside><div class="main"><header class="topbar"><small>Client Gallery / ${esc(title)}</small><div class="account"><span class="avatar">I</span><span>${esc(state.settings.brandName || "In Moment")}</span><button class="quiet small" data-action="logout">Sign out</button></div></header><main class="content">${content}</main></div></div>`;
+    `<input id="asset-picker" class="hidden" type="file" accept="image/*"><input id="folder-picker" class="hidden" type="file" webkitdirectory multiple accept="image/*,video/mp4,video/webm"><div class="studio"><aside class="sidebar"><a class="brand" href="/admin">inmoment<span>CLIENT STUDIO</span></a><div class="nav-label">Your workspace</div><nav class="nav">${navs.map(([id, icon, label]) => `<button data-action="nav" data-view="${id}" class="${state.view === id ? "active" : ""}"><span class="glyph" aria-hidden="true">${icon}</span>${label}</button>`).join("")}<a class="button-link" href="/admin/albums">Private album invitations</a></nav><div class="sidebar-foot">Beautifully delivered.<br>Every moment, together.</div></aside><div class="main"><header class="topbar"><small>Client Gallery / ${esc(title)}</small><div class="account"><span class="avatar">I</span><span>${esc(state.settings.brandName || "In Moment")}</span><button class="quiet small" data-action="logout">Sign out</button></div></header><main class="content">${content}</main></div></div>`;
 }
 function login(message = "") {
   $("#app").innerHTML =
@@ -406,7 +406,7 @@ function coverPicker(target = "coverId") {
 function collectionSettings() {
   const c = state.collection,
     s = c.settings || {};
-  const menus = ["general", "privacy", "download", "favorites"];
+  const menus = ["general", "privacy", "download", "favorites", "albums"];
   let content = "";
   if (state.section === "general")
     content = `${field("title", "Collection name", c.title)}${field("slug", "Gallery URL", c.slug)}${field("date", "Event date", c.date || "", "date")}${select(
@@ -420,6 +420,7 @@ function collectionSettings() {
         ["pre-release", "Pre-release · collect interest"],
       ],
     )}${textarea("description", "Introduction", c.description)}${field("tags", "Category tags", (c.tags || []).join(", "), "text", "Separate tags with commas.")}${field("expiry", "Collection expiry", s.expiry || "", "date")}${select("watermarkId", "Watermark", s.watermarkId || "", [["", "No watermark"], ...(state.settings.watermarks || []).map((w) => [w.id, w.name])])}${toggle("watermarkDownloads", "Apply watermark to resized downloads", s.watermarkDownloads)}${toggle("galleryAssist", "Gallery guide", s.galleryAssist !== false, "Offer a short guide to viewing, favorites and downloads.")}${toggle("autoExpiryReminder", "Email expiry reminders", s.autoExpiryReminder, "Remind registered visitors before the collection expires. Requires SMTP.")}${toggle("emailRegistration", "Email registration", s.emailRegistration, "Ask visitors to register before browsing.")}${toggle("slideshow", "Slideshow", s.slideshow !== false)}${toggle("socialSharing", "Share controls", s.socialSharing !== false)}${toggle("homepageVisible", "Show on homepage", s.homepageVisible !== false)}`;
+  if (state.section === "albums") content = `<p>Control album access, allowed templates, sizes and page limits for this collection.</p><a class="button-link" href="/album-studio/${encodeURIComponent(c.slug)}">Album settings & review</a>`;
   if (state.section === "privacy")
     content = `<p class="muted">Control who can see this collection.</p><div class="notice">${s.passwordSet ? "A collection password is set. Leave the field blank to keep it." : "No collection password is set."}</div>${field("password", "New collection password", "", "password")}${toggle("removePassword", "Remove collection password", false)}${field("clientPassword", "New client exclusive-access password", "", "password", s.clientPasswordSet ? "Client access password is set. Leave blank to keep it." : "Optional. Lets your client view private photographs.")}${toggle("removeClientPassword", "Remove client access password", false)}${textarea("allowedEmails", "Allowed downloader email addresses", (s.allowedEmails || []).join("\n"), "Restricts downloads, not viewing. One per line; empty allows all.")}<p class="hint">Mark individual photographs private using their photo menu.</p>`;
   if (state.section === "download")
@@ -503,7 +504,7 @@ async function loadCollectionActivity() {
 }
 function activityTable(items) {
   return items.length
-    ? `<div class="panel table-wrap"><table><thead><tr><th>Activity</th><th>Visitor</th><th>Collection</th><th>When</th></tr></thead><tbody>${items.map((a) => `<tr><td>${esc(a.type || a.action)}</td><td>${esc(a.email || "—")}</td><td>${esc(a.collectionTitle || a.collectionId || "—")}</td><td>${esc(new Date(a.createdAt || a.at).toLocaleString())}</td></tr>`).join("")}</tbody></table></div>`
+    ? `<div class="panel table-wrap"><table><thead><tr><th>Activity</th><th>Visitor</th><th>Collection</th><th>When</th></tr></thead><tbody>${items.map((a) => `<tr><td><strong>${esc(a.label || a.type || a.action)}</strong>${a.summary?`<div class="hint">${esc(a.summary)}</div>`:''}${a.photos?.length?`<div class="activity-photos">${a.photos.map(p=>`<figure>${p.thumbnailUrl?`<img src="${safeUrl(p.thumbnailUrl)}" loading="lazy" alt="${esc(p.filename)}">`:'<span>Unavailable</span>'}<figcaption>${esc(p.filename)}</figcaption></figure>`).join('')}</div>`:''}</td><td>${esc(a.email || "—")}</td><td>${esc(a.collectionTitle || "—")}</td><td>${esc(new Date(a.createdAt || a.at).toLocaleString())}</td></tr>`).join("")}</tbody></table><p class="hint">Downloaded means the server finished sending the file; device saving cannot be confirmed.</p></div>`
     : empty(
         "The story is just beginning",
         "Client activity will appear here when your collections are shared.",
@@ -1242,7 +1243,8 @@ document.addEventListener("submit", async (e) => {
         ])
           settings[k] = fd.has(k);
       }
-      if (state.section === "privacy") {
+      if (state.section === "albums") content = `<p>Control album access, allowed templates, sizes and page limits for this collection.</p><a class="button-link" href="/album-studio/${encodeURIComponent(c.slug)}">Album settings & review</a>`;
+  if (state.section === "privacy") {
         if (data.password) settings.password = data.password;
         if (data.clientPassword) settings.clientPassword = data.clientPassword;
         if (fd.has("removeClientPassword")) settings.clientPassword = "";
