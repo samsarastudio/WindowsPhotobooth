@@ -1,16 +1,19 @@
 export function albumIntroEligible(collection, preview, search = '') {
-  return !!collection?.settings?.albumsEnabled && !preview && !collection.preview && !new URLSearchParams(search).has('photo');
+  const params = new URLSearchParams(search);
+  return !!collection?.settings?.albumsEnabled && !preview && (!collection.preview || params.get('album-intro') === '1') && !params.has('photo');
 }
 const shown = new Set();
 export function scheduleAlbumIntro(collection, preview) {
   if (!albumIntroEligible(collection, preview, location.search)) return;
   const key = 'inmoment.album-intro.v1.' + (collection.id || collection.slug);
+  const force = new URLSearchParams(location.search).get('album-intro') === '1';
   if (shown.has(key)) return;
-  try { if (localStorage.getItem(key)) return; } catch {}
+  try { if (!force && localStorage.getItem(key)) return; } catch {}
   shown.add(key);
   // Give the gallery time to settle; never interrupt an open photo or another dialog.
-  const timer = setTimeout(() => {
-    if (document.hidden || document.querySelector('dialog[open]')) return;
+  let timer;
+  const attempt = () => {
+    if (document.hidden || document.querySelector('dialog[open]')) { timer = setTimeout(attempt, 1000); return; }
     const prior = document.activeElement;
     const dialog = document.createElement('dialog');
     dialog.className = 'album-intro-popup';
@@ -24,6 +27,7 @@ export function scheduleAlbumIntro(collection, preview) {
     dialog.addEventListener('click', event => { if(event.target === dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();} });
     document.body.append(dialog);
     dialog.showModal();
-  }, 2500);
-  return () => clearTimeout(timer);
+  };
+  timer = setTimeout(attempt, force ? 200 : 2500);
+  return () => { clearTimeout(timer); shown.delete(key); };
 }
