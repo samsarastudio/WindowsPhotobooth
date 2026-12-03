@@ -12,7 +12,8 @@ This add-on lives in `moments-server`, on the Client Gallery deployment branch `
 - Read `src/client/albums.js` for access, ownership, revision checks and PDF export. Read `client-public/album-model.js` for shared preview/PDF geometry and themes; `album-studio.js` is the editor.
 - Admin opens **Album studio** from a collection and enables guest album making for that collection. Guest entry is at the end of the gallery.
 - Work only with available image photos in that collection. Exclude private photos and private sets, including when preparing albums as admin; never use photos from another collection or hidden originals.
-- Choose a visual theme and landscape, portrait or square format. Choose the cover from visible thumbnails. Use original editable title/subtitle suggestions; don't invent names or dates.
+- Choose among the 14 coordinated theme families and landscape, portrait or square format. Review the cover and every sample interior in the template dialog before choosing. Choose the cover from visible thumbnails and an editorial/split/band/full-bleed composition. Use original editable title/subtitle suggestions; don't invent names or dates.
+- Browser and PDF geometry are shared through `album-render.js` and `album-model.js`. Preserve this shared path for crop, custom frame geometry and text regions. See `docs/shutterfly-album-reference.md` for the 57-design reference inventory and explicit parity limits.
 - Compose in chronological or narrative order. Preserve complete portraits by default. Use fill/cropping only when requested and check heads and edges. Do not change original gallery photographs or ordering.
 - Mobile uses position numbers to move pages and photographs. Desktop supports page/photo drag ordering, per-page layouts, backgrounds, captions, cover typography, undo/redo and preview. Autofill replaces page arrangements, so warn before replacing existing pages.
 

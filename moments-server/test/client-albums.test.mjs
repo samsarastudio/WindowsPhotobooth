@@ -5,7 +5,29 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import {createClientApp} from '../src/client/server.js';
-import {slots} from '../client-public/album-model.js';
+import {slots,layouts} from '../client-public/album-model.js';
+import {validateAlbum} from '../src/client/albums.js';
+import {imageGeometry,renderPage} from '../client-public/album-render.js';
+
+test('Advanced album settings survive validation and reject invalid frame geometry',()=>{
+ const input={size:'landscape',theme:'linen',coverId:'a',coverStyle:'split',coverAdjustment:{x:.2,y:.3,zoom:1.2},pages:[{id:'p',layout:'story',photoIds:['a'],fit:'cover',background:'art',frame:'gold',decoration:'star',adjustments:[{x:.2,y:.8,zoom:2}],customBoxes:[{x:.1,y:.2,w:.4,h:.6}]}]};
+ const result=validateAlbum(input,new Set(['a']));
+ assert.equal(result.coverStyle,'split');assert.deepEqual(result.coverAdjustment,input.coverAdjustment);
+ for(const field of ['background','frame','decoration','adjustments','customBoxes'])assert.deepEqual(result.pages[0][field],input.pages[0][field]);
+ assert.throws(()=>validateAlbum({...input,size:'__proto__'},new Set(['a'])));
+ assert.throws(()=>validateAlbum({...input,pages:[{...input.pages[0],customBoxes:[{x:.9,y:0,w:.5,h:.5}]}]},new Set(['a'])));
+});
+
+test('Preview preserves photo proportions and uses shared frame geometry',()=>{
+ const photo={id:'a',width:400,height:600,filename:'portrait',url:'/photo.jpg'},box={x:.1,y:.1,w:.8,h:.8};
+ const p=imageGeometry(photo,box,'landscape','contain');
+ assert.ok(Math.abs((p.w*792)/(p.h*576)-2/3)<1e-9);
+ assert.ok(p.x>=box.x&&p.y>=box.y&&p.w<=box.w&&p.h<=box.h);
+ const album={size:'landscape',theme:'linen',title:'A <story>',coverId:'a',pages:[]};
+ const html=renderPage(album,{photoIds:['a'],layout:'story',fit:'contain',title:'Together'},0,[photo]);
+ assert.match(html,/linen.jpg/);assert.match(html,/Together/);assert.match(html,/photo-box/);
+ assert.match(renderPage(album,{},-1,[photo]),/A &lt;story&gt;/);
+});
 
 test('Album revisions, ownership, approval and live photo visibility gate PDF downloads',async t=>{
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'album-qa-'));
@@ -45,7 +67,7 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  await call(endpoint+'/enable','POST',{enabled:false},admin);assert.equal((await call(endpoint,'GET',null,owner)).status,403);
 });
 test('Album layouts remain inside the page without overlaps across all formats and counts',()=>{
- for(const size of ['landscape','portrait','square'])for(const layout of ['hero','pair','triptych','grid','mosaic'])for(let count=1;count<=9;count++){
+ for(const size of ['landscape','portrait','square'])for(const layout of layouts)for(let count=1;count<=9;count++){
   const boxes=slots(layout,count,Array.from({length:count},(_,i)=>({width:i%2?600:400,height:i%2?400:600})),size);
   assert.equal(boxes.length,count);for(const b of boxes){assert.ok(b.x>=0&&b.y>=0&&b.x+b.w<=1&&b.y+b.h<=1);assert.ok(b.w>0&&b.h>0);}
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(a.x+a.w<=b.x+1e-9||b.x+b.w<=a.x+1e-9||a.y+a.h<=b.y+1e-9||b.y+b.h<=a.y+1e-9);}

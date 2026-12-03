@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
-import {themes,layouts,sizes,slots,themeFor} from '../../client-public/album-model.js';
+import {themes,layouts,sizes,covers,coverScene,pageText} from '../../client-public/album-model.js';
+import {pageAppearance,imageGeometry,photoBoxes} from '../../client-public/album-render.js';
 const error=(status,message)=>Object.assign(new Error(message),{status});
 const wrap=fn=>(req,res,next)=>Promise.resolve().then(()=>fn(req,res)).catch(next);
 const text=(v,n)=>String(v??'').trim().slice(0,n);
+function adjustment(a={}){if(!a||typeof a!=='object')a={};const clamp=(v,lo,hi,fallback)=>Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):fallback;return{x:clamp(a.x,0,1,.5),y:clamp(a.y,0,1,.5),zoom:clamp(a.zoom,1,3,1)};}
 export function validateAlbum(input,allowed){
  if(!input||!Array.isArray(input.pages)||input.pages.length>60)throw error(400,'Choose up to 60 pages');
- if(!sizes[input.size]||!themes.some(t=>t.id===input.theme))throw error(400,'Choose a valid album style and size');
+ if(!Object.hasOwn(sizes,input.size)||!themes.some(t=>t.id===input.theme))throw error(400,'Choose a valid album style and size');
  const seen=new Set();let total=0;
  const check=id=>{if(typeof id!=='string'||!allowed.has(id))throw error(400,'One or more photographs are no longer available');return id;};
  const pages=input.pages.map(p=>{
@@ -18,9 +20,11 @@ export function validateAlbum(input,allowed){
   if(p.fit&&!['contain','cover'].includes(p.fit))throw error(400,'Unknown photo fit');
   total+=p.photoIds.length;if(total>400)throw error(400,'An album can contain up to 400 photo placements');
   const id=text(p.id,80)||crypto.randomUUID();if(seen.has(id))throw error(400,'Duplicate page identifier');seen.add(id);
-  return{id,photoIds:p.photoIds.map(check),layout:p.layout,title:text(p.title,80),body:text(p.body,240),theme:p.theme||'',fit:p.fit||'contain'};
+  let customBoxes;
+  if(p.customBoxes){if(!Array.isArray(p.customBoxes)||p.customBoxes.length!==p.photoIds.length)throw error(400,'Custom layout must match its photographs');customBoxes=p.customBoxes.map(b=>{if(!b||!['x','y','w','h'].every(k=>Number.isFinite(b[k]))||b.x<0||b.y<0||b.w<.03||b.h<.03||b.x+b.w>1.00001||b.y+b.h>1.00001)throw error(400,'Keep photo frames inside the page');return{x:b.x,y:b.y,w:b.w,h:b.h};});}
+  return{id,photoIds:p.photoIds.map(check),layout:p.layout,title:text(p.title,80),body:text(p.body,240),theme:p.theme||'',fit:p.fit||'contain',background:['paper','accent','art'].includes(p.background)?p.background:'paper',frame:['none','white','gold'].includes(p.frame)?p.frame:'none',decoration:['none','star','heart','line','dots'].includes(p.decoration)?p.decoration:'none',adjustments:p.photoIds.map((_,i)=>adjustment(p.adjustments?.[i])),...(customBoxes?{customBoxes}:{})};
  });
- return{title:text(input.title,100)||'Our favourite moments',subtitle:text(input.subtitle,160),theme:input.theme,size:input.size,coverId:input.coverId?check(input.coverId):'',font:['serif','sans'].includes(input.font)?input.font:'serif',pages};
+ return{title:text(input.title,100)||'Our favourite moments',subtitle:text(input.subtitle,160),theme:input.theme,size:input.size,coverId:input.coverId?check(input.coverId):'',coverStyle:covers.includes(input.coverStyle)?input.coverStyle:undefined,coverAdjustment:adjustment(input.coverAdjustment),font:['serif','sans'].includes(input.font)?input.font:'serif',pages};
 }
 export function registerClientAlbums(app,ctx){
  const {db,root,data,collection,guard,session,cookie,photoOut,audit,rate}=ctx;
@@ -58,17 +62,18 @@ export async function renderAlbum(album,photos,{root,data}){
  const [W,H]=sizes[album.size],doc=new PDFDocument({autoFirstPage:false,compress:true,info:{Title:album.title,Author:'InMoment'}}),chunks=[];
  const done=new Promise((resolve,reject)=>{doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const byId=new Map(photos.map(p=>[p.id,p]));
- async function photo(id,box,fit='contain'){
+ async function photo(id,box,fit='contain',adjust,frame='none',accent='#b99a61'){
   const p=byId.get(id);if(!p)throw error(400,'Photo unavailable');
   const image=await sharp(path.join(data,'originals',p.storage)).rotate().resize({width:1800,height:1800,fit:'inside',withoutEnlargement:true}).jpeg({quality:88}).toBuffer();
   const x=box.x*W,y=box.y*H,w=box.w*W,h=box.h*H;
-  doc.save().rect(x,y,w,h).clip();doc.image(image,x,y,{[fit==='cover'?'cover':'fit']:[w,h],align:'center',valign:'center'});doc.restore();
+  const pos=imageGeometry(p,box,album.size,fit,adjust);doc.save().rect(x,y,w,h).clip();doc.image(image,pos.x*W,pos.y*H,{width:pos.w*W,height:pos.h*H});doc.restore();
+  if(frame!=='none')doc.save().lineWidth(frame==='white'?5:1.5).rect(x,y,w,h).stroke(frame==='white'?'#ffffff':accent).restore();
  }
- function background(id){const t=themeFor(id);doc.addPage({size:[W,H],margin:0});doc.rect(0,0,W,H).fill(t.paper);const art=t.art&&path.join(root,'client-public/album-art',t.art);if(art&&fs.existsSync(art))doc.image(art,0,0,{width:W,height:H});doc.fillColor(t.ink);return t;}
- function heading(value,y,size){doc.font(album.font==='sans'?'Helvetica':'Times-Roman').fontSize(size).text(value,.055*W,y*H,{width:.89*W,height:.09*H,align:'center',ellipsis:true,lineBreak:false});}
+ function background(page,cover=false){const t=pageAppearance(album,page,cover);doc.addPage({size:[W,H],margin:0});doc.rect(0,0,W,H).fill(t.paper);const art=t.art&&path.join(root,'client-public/album-art',t.art);if(art&&fs.existsSync(art))doc.image(art,0,0,{width:W,height:H});doc.fillColor(t.ink);return t;}
+ function heading(value,b,size,align='left'){doc.font(album.font==='sans'?'Helvetica':'Times-Roman').fontSize(size).text(value,b.x*W,b.y*H,{width:b.w*W,height:b.h*H,align,ellipsis:true,lineGap:1});}
  try{
-  background(album.theme);heading(album.title,.075,28);heading(album.subtitle,.14,12);if(album.coverId)await photo(album.coverId,{x:.13,y:.23,w:.74,h:.62});
-  for(const [i,p] of album.pages.entries()){const t=background(p.theme||album.theme);heading(p.title,.055,19);const boxes=slots(p.layout,p.photoIds.length,p.photoIds.map(id=>byId.get(id)),album.size);for(let j=0;j<boxes.length;j++)await photo(p.photoIds[j],boxes[j],p.fit);doc.fillColor(t.ink);heading(p.body,.92,10);doc.font('Helvetica').fontSize(8).text(String(i+1),0,.975*H,{width:W,align:'center',lineBreak:false});}
+  const ct=background(null,true),cs=coverScene(album,byId.get(album.coverId));if(album.coverId)await photo(album.coverId,cs.photo,cs.fit,album.coverAdjustment);if(cs.overlay){doc.save().fillOpacity(.48).rect(0,H*.65,W,H*.35).fill('#000000').restore();}doc.fillColor(cs.overlay?'#ffffff':ct.ink);heading(album.title,cs.title,34,cs.align);heading(album.subtitle,cs.subtitle,12,cs.align);
+  for(const [i,p] of album.pages.entries()){const t=background(p),tx=pageText(p);const boxes=photoBoxes(album,p,p.photoIds.map(id=>byId.get(id)));for(let j=0;j<boxes.length;j++)await photo(p.photoIds[j],boxes[j],p.fit,p.adjustments?.[j],p.frame,t.accent);doc.fillColor(t.ink);heading(p.title,tx.title,18,tx.align);heading(p.body,tx.body,11,tx.align);doc.font('Helvetica').fontSize(8).text(String(i+1),0,.975*H,{width:W,align:'center',lineBreak:false});if(p.decoration&&p.decoration!=='none'){doc.save().strokeColor(t.accent).fillColor(t.accent);const x=W*.93,y=H*.045;if(p.decoration==='line')doc.moveTo(x-22,y).lineTo(x,y).lineWidth(1).stroke();else if(p.decoration==='dots'){for(let j=0;j<3;j++)doc.circle(x-j*6,y,1.3).fill();}else if(p.decoration==='heart'){doc.moveTo(x,y+6).bezierCurveTo(x-14,y-2,x-6,y-12,x,y-5).bezierCurveTo(x+6,y-12,x+14,y-2,x,y+6).fill();}else{doc.moveTo(x,y-7).lineTo(x+2,y-2).lineTo(x+7,y).lineTo(x+2,y+2).lineTo(x,y+7).lineTo(x-2,y+2).lineTo(x-7,y).lineTo(x-2,y-2).closePath().fill();}doc.restore();}}
   doc.end();return await done;
- }catch(e){doc.destroy();throw e;}
+ }catch(e){doc.destroy(e);await done.catch(()=>{});throw e;}
 }
