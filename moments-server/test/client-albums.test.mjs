@@ -7,7 +7,17 @@ import sharp from 'sharp';
 import {createClientApp} from '../src/client/server.js';
 import {slots,layouts} from '../client-public/album-model.js';
 import {validateAlbum} from '../src/client/albums.js';
-import {imageGeometry,renderPage} from '../client-public/album-render.js';
+import {imageGeometry,renderPage,photoBoxes} from '../client-public/album-render.js';
+
+test('Empty story pages reclaim the text column and previews use album typography',()=>{
+ const photos=[{id:'a',width:400,height:600},{id:'b',width:600,height:400}],album={size:'landscape',theme:'linen',font:'serif'};
+ const page={layout:'story',photoIds:['a','b'],title:' ',body:''};
+ assert.deepEqual(photoBoxes(album,page,photos),slots('editorial',2,photos,'landscape'));
+ page.title='Little moments';
+ assert.deepEqual(photoBoxes(album,page,photos),slots('story',2,photos,'landscape'));
+ const html=renderPage(album,page,0,photos);
+ assert.match(html,/font-family:AlbumDisplay/);assert.match(html,/text-align:left/);
+});
 
 test('Advanced album settings survive validation and reject invalid frame geometry',()=>{
  const input={size:'landscape',theme:'linen',coverId:'a',coverStyle:'split',coverAdjustment:{x:.2,y:.3,zoom:1.2},pages:[{id:'p',layout:'story',photoIds:['a'],fit:'cover',background:'art',frame:'gold',decoration:'star',adjustments:[{x:.2,y:.8,zoom:2}],customBoxes:[{x:.1,y:.2,w:.4,h:.6}]}]};

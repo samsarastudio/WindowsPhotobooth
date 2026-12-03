@@ -58,7 +58,9 @@ export function coverScene(album,photo){
  if(ratio(photo)<.9&&W>H)return{photo:{x:.45,y:.055,w:.50,h:.89},title:{x:.06,y:.28,w:.33,h:.28},subtitle:{x:.06,y:.62,w:.32,h:.20},fit:'contain',align:'left',overlay:false};
  return{photo:{x:.045,y:.24,w:.91,h:.71},title:{x:.055,y:.06,w:.89,h:.11},subtitle:{x:.055,y:.175,w:.89,h:.05},fit:'contain',align:'center',overlay:false};
 }
-export function pageText(page){return page.layout==='story'?{title:{x:.055,y:.25,w:.26,h:.25},body:{x:.055,y:.53,w:.26,h:.30},align:'left'}:{title:{x:.055,y:.04,w:.89,h:.065},body:{x:.055,y:.925,w:.89,h:.045},align:'left'};}
+export function hasPageCopy(page){return !!(page.title?.trim()||page.body?.trim());}
+export function typography(album,page,cover=false){return{title:cover?42:page?.layout==='story'?34:30,caption:12,titleFont:album.font==='sans'?'AlbumSans':'AlbumDisplay',captionFont:'AlbumSans'};}
+export function pageText(page){return page.layout==='story'?{title:{x:.055,y:.27,w:.26,h:.25},body:{x:.055,y:.55,w:.26,h:.27},align:'left'}:{title:{x:.055,y:.025,w:.89,h:.09},body:{x:.055,y:.925,w:.89,h:.045},align:'center'};}
 export function autoPages(ids,count=4,layout='mosaic',theme='minimal'){
  const pages=[],t=themeFor(theme);for(let i=0;i<ids.length;i+=count){const n=pages.length;pages.push({id:crypto.randomUUID(),photoIds:ids.slice(i,i+count),layout:layout==='template'?t.sequence[n%t.sequence.length]:layout,title:'',body:'',fit:'contain',background:'paper',frame:'none',decoration:'none',adjustments:[]});}return pages;
 }
