@@ -1,4 +1,5 @@
 import { registerServicePolicies } from "../service-policies.js";
+import { registerClientAlbums } from "./albums.js";
 import express from "express";
 import QRCode from "qrcode";
 import { captureDate } from "./capture-date.js";
@@ -522,6 +523,7 @@ export function createClientApp(options = {}) {
     res.json({ ok: true, emailEnabled: !!mailer, baseUrl: base }),
   );
   app.use("/api/admin", admin);
+  registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate});
   app.get("/api/admin/collections", (req, res) =>
     res.json(
       db
