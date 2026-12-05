@@ -1,0 +1,89 @@
+[
+  {
+    "id": "blush-floral-stage",
+    "title": "Blush draping & floral stage",
+    "category": "celebrations",
+    "description": "Pink and ivory draping, a floral canopy and warm fairy lights frame the stage. A coordinated backdrop keeps the room focused on the celebration.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "038",
+    "media": [
+      "038",
+      "021"
+    ]
+  },
+  {
+    "id": "lilac-communion",
+    "title": "Lilac Communion decor",
+    "category": "celebrations",
+    "description": "Lilac plinths, white draping and floral arrangements surround a cross backdrop. Explore the stage and its table details.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "100",
+    "media": [
+      "100",
+      "101",
+      "123",
+      "130"
+    ]
+  },
+  {
+    "id": "floral-tables",
+    "title": "Floral table centrepieces",
+    "category": "details",
+    "description": "Pink and ivory flowers sit on gold stands with hanging crystal details. Table linens and chair accents complete the setting.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "125",
+    "media": [
+      "125",
+      "059",
+      "124"
+    ]
+  },
+  {
+    "id": "pastel-birthday",
+    "title": "Pastel birthday backdrop",
+    "category": "celebrations",
+    "description": "Pink and lilac balloons surround the birthday backdrop, with flowers and display plinths arranged across the stage.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "054",
+    "media": [
+      "054",
+      "055"
+    ]
+  },
+  {
+    "id": "ivory-gold",
+    "title": "Ivory & gold Communion setting",
+    "category": "celebrations",
+    "description": "White florals, ivory balloons and gold furniture create a coordinated Communion setting.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "128",
+    "media": [
+      "128",
+      "129"
+    ]
+  },
+  {
+    "id": "gold-arches",
+    "title": "Floral arches & candlelight",
+    "category": "details",
+    "description": "Three gold arches frame white draping, floral garlands and candle-style lighting.",
+    "location": "",
+    "date": "",
+    "status": "published",
+    "cover": "066",
+    "media": [
+      "066",
+      "064"
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+const $=s=>document.querySelector(s);
+const menu=$('.menu');menu.onclick=()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',open);$('#nav').classList.toggle('open',open)};
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>{menu.setAttribute('aria-expanded','false');$('#nav').classList.remove('open')});
+function closeDialog(d){if(d.classList.contains('closing'))return;d.querySelectorAll('video').forEach(v=>v.pause());if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.close();return}d.classList.add('closing');setTimeout(()=>{d.close();d.classList.remove('closing')},160)}
+document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.close').onclick=()=>closeDialog(d);d.addEventListener('cancel',e=>{e.preventDefault();closeDialog(d)});d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog(d)});d.addEventListener('close',()=>d.querySelectorAll('video').forEach(v=>v.pause()))});
+const video=$('#film'),toggle=$('#film-toggle'),progress=$('#film-progress');
+const format=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+async function playFilm(){try{await video.play();$('.film-title').hidden=true;$('.film-controls').hidden=false;$('#film-status').textContent=''}catch{$('#film-status').textContent='The film could not play. Please try again.'}}
+$('#play').onclick=playFilm;toggle.onclick=()=>video.paused?playFilm():video.pause();
+video.onplay=()=>{toggle.textContent='Pause';toggle.setAttribute('aria-label','Pause event film')};video.onpause=()=>{toggle.textContent='Play';toggle.setAttribute('aria-label','Play event film')};
+video.ontimeupdate=()=>{if(Number.isFinite(video.duration)){progress.value=video.currentTime/video.duration*100;$('#film-time').textContent=`${format(video.currentTime)} / ${format(video.duration)}`}};
+progress.oninput=()=>{if(Number.isFinite(video.duration))video.currentTime=Number(progress.value)/100*video.duration};
+new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)video.pause()},{threshold:.1}).observe(video);
+$('#guide').onclick=()=>$('#brochure').showModal();$('#guide-enquire').onclick=()=>$('#brochure').close();
+document.querySelectorAll('[data-interest]').forEach(a=>a.onclick=e=>$('#occasion').value=e.currentTarget.dataset.interest);
+const serviceTabs=[...document.querySelectorAll('.experience-tabs [role=tab]')];
+function selectService(tab){serviceTabs.forEach(t=>{const selected=t===tab;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!selected})}
+serviceTabs.forEach((tab,i)=>{tab.onclick=()=>selectService(tab);tab.onkeydown=e=>{let n;if(e.key==='ArrowRight')n=(i+1)%serviceTabs.length;else if(e.key==='ArrowLeft')n=(i+serviceTabs.length-1)%serviceTabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=serviceTabs.length-1;else return;e.preventDefault();selectService(serviceTabs[n]);serviceTabs[n].focus()}});
+$('#enquiry').onsubmit=e=>{e.preventDefault();$('#form-status').textContent='This is the design preview. Your enquiry has not been sent or saved.'};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+let events=[],filter='all';
+function storyVideo(m){
+ const wrap=el('div','story-video'),v=el('video');v.src=m.src;v.poster=m.thumb;v.playsInline=true;v.muted=true;v.preload='metadata';v.disablePictureInPicture=true;v.disableRemotePlayback=true;
+ const controls=el('div','story-video-controls'),play=el('button','','Play'),seek=el('input'),time=el('span','','0:00'),sound=el('button','','Sound off');
+ play.type=sound.type='button';play.setAttribute('aria-label','Play gallery video');sound.setAttribute('aria-label','Unmute gallery video');seek.type='range';seek.min=0;seek.max=100;seek.step=.1;seek.value=0;seek.setAttribute('aria-label','Gallery video progress');
+ play.onclick=async()=>{if(!v.paused){v.pause();return}try{await v.play()}catch{play.textContent='Try again'}};
+ v.onplay=()=>{play.textContent='Pause';play.setAttribute('aria-label','Pause gallery video')};v.onpause=v.onended=()=>{play.textContent='Play';play.setAttribute('aria-label','Play gallery video')};
+ v.ontimeupdate=()=>{time.textContent=format(v.currentTime);if(Number.isFinite(v.duration))seek.value=100*v.currentTime/v.duration};seek.oninput=()=>{if(Number.isFinite(v.duration))v.currentTime=Number(seek.value)*v.duration/100};sound.onclick=()=>{v.muted=!v.muted;sound.textContent=v.muted?'Sound off':'Sound on';sound.setAttribute('aria-label',v.muted?'Unmute gallery video':'Mute gallery video')};
+ controls.append(play,seek,time,sound);wrap.append(v,controls);return wrap;
+}
+function showStory(event){
+ const content=$('#story-content');content.replaceChildren();const top=el('div','story-heading'),title=el('h2','',event.title);title.id='story-title';top.append(el('p','eyebrow',event.category==='details'?'FLORALS & TABLES':'EVENT DESIGN'),title,el('p','story-description',event.description));if(event.location||event.date)top.append(el('p','story-meta',[event.location,event.date].filter(Boolean).join(' · ')));content.append(top);
+ const photos=el('div','story-photos');photos.dataset.count=event.media.length;
+ event.media.forEach(m=>{const figure=el('figure');if(m.type==='video'){figure.append(storyVideo(m))}else{const button=el('button','story-photo'),img=el('img');button.type='button';button.setAttribute('aria-label','View full photograph: '+event.title);img.src=m.src;img.alt=m.alt==='Event photograph'?event.title:m.alt;img.loading='lazy';img.width=m.width;img.height=m.height;button.append(img,el('span','photo-expand','View photo ↗'));button.onclick=()=>{const large=$('#lightbox img');large.src=m.src;large.alt=img.alt;$('#lightbox').showModal()};figure.append(button)}photos.append(figure)});
+ content.append(photos);const foot=el('div','story-footer'),ask=el('a','button light','Enquire about a similar event ↗');ask.href='#enquire';ask.onclick=()=>closeDialog($('#event-story'));foot.append(el('p','','Planning something similar?'),ask);content.append(foot);$('#event-story').setAttribute('aria-labelledby','story-title');$('#event-story').showModal();$('#event-story').scrollTop=0;history.replaceState(null,'',`#event=${encodeURIComponent(event.id)}`)
+}
+$('#event-story').addEventListener('close',()=>{if(location.hash.startsWith('#event='))history.replaceState(null,'','#work')});
+function render(){const grid=$('#story-grid');grid.replaceChildren();events.filter(e=>filter==='all'||e.category===filter).forEach((event,i)=>{const cover=event.media.find(m=>m.id===event.cover)||event.media[0];if(!cover)return;const b=el('button',`project ${i%4===0?'tall':i%4===2?'detail':i%4===3?'wide':''}`);b.type='button';b.setAttribute('aria-label',`View event: ${event.title}`);const img=el('img');img.src=cover.type==='video'?cover.thumb:cover.src;img.alt=event.title;img.loading='lazy';b.append(img);const caption=el('div');caption.append(el('span','',event.category==='details'?'FLORALS & TABLES':'EVENT DESIGN'),el('h3','',event.title),el('b','','↗'));b.append(caption);b.onclick=()=>showStory(event);grid.append(b)});grid.classList.toggle('filtered',filter!=='all');$('#story-status').textContent=grid.children.length?'':'No event stories in this category yet.'}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b)});render()});
+fetch('/api/events').then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{events=data;render();if(location.hash.startsWith('#event=')){const event=events.find(e=>e.id===decodeURIComponent(location.hash.slice(7)));if(event)showStory(event)}}).catch(()=>$('#story-status').textContent='Event stories could not load. Please refresh the page.');
