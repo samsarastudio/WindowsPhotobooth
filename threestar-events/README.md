@@ -1,55 +1,39 @@
-# Threestar Events design preview
+# Threestar Events
 
-## Git handoff
+Production-capable website, event publishing studio and enquiry workspace for **threestar.inmomentservices.com**.
 
-Branch: `threestar` in `samsarastudio/WindowsPhotobooth`.
-This branch contains the reviewed design preview, optimized media and local Event Studio.
-From a checkout of this branch, run:
+- Git branch: `threestar`
+- Node service: `threestar-events`, localhost port **3045**
+- Admin: `/admin`
+- Health: `/api/health`
+- Pi deployment, admin creation, Cloudflare route, updates and backups: **[deploy/README.md](deploy/README.md)**
 
-```sh
-node --test threestar-events/server.test.cjs
-node threestar-events/server.cjs
-```
+## Included
 
-On a Pi this can be reviewed through an SSH port forward (`ssh -L 3045:127.0.0.1:3045 user@pi`), then opened at `http://127.0.0.1:3045` on your computer. No npm dependencies are required; use a maintained Node.js installation.
+Responsive public website with compact event gallery, full-photo viewer, custom video controls and five layered InMoment service sections. Real event photography stays separate from illustrative marketing artwork. Portfolio filters and direct event links are included.
 
-**Public deployment is not ready:** do not connect this preview server to the Cloudflare tunnel. It deliberately rejects non-localhost hostnames. Production admin authentication, persistent enquiry handling and production configuration still need implementation. No deployment was performed as part of this Git handoff.
+Staff login uses scrypt password hashes, expiring HttpOnly sessions, CSRF checks and login rate limits. Owners manage settings/staff; managers handle enquiries and publishing; editors upload media and save private drafts. There is no public registration or default password.
 
-Open http://127.0.0.1:3045 while the local preview server is running.
-Restart: `node threestar-events/server.cjs` from the repository root.
+Event Studio supports media search, file/folder upload, covers, photo order with drag or arrow controls, draft preview, publish/unpublish, trash and restore. Unpublished event media requires staff authentication. Public media is checked against published stories on each request.
 
-This includes the public website and local Event Studio at http://127.0.0.1:3045/studio. No production deployment, admin authentication, lead storage or email sending is enabled. The server accepts localhost access only. The future hostname is threestar.inmomentservices.com.
+Enquiries are durably saved before notification, with duplicate-submission protection, consent, validation and spam limits. Admin supports stages, private notes, assignment, follow-up dates, search/filters, CSV export, trash/restore and owner-only permanent deletion. SMTP notifications persist and retry, with visible status and manual retry. Public contact and notification email default to **hello@inmomentservices.com**; change these in Business settings. SMTP credentials must be set on the Pi.
 
-## Media review
-151 downloaded files, SHA-256 verified; 20 exact duplicate copies; 131 unique assets (102 images, 29 videos). Every unique image was reviewed through contact sheets, including proper full HEIC decoding. Each unique video was sampled at five distributed timestamps. This is a visual sequence review, not a full audio/transcript review. The current 13-second silent film combines the banquet/table pan (72) with the gold floral arches (64), with custom play/pause and progress controls.
+Runtime data and uploads live outside Git. The application uses one atomic JSON database owned by a single Node process; it is not a clustered database. Run one instance, back it up with uploads, and use a transactional database before scaling to multiple replicas. Startup does not replace existing runtime content with seed data. A hardened systemd unit and health-check retries are supplied.
 
-The complete source mapping, dimensions, duplicates, review method and selection notes are in media-audit.json. Original assets and contact sheets are in E:/InMoment-Working/threestar-media (private working directory, not included in the website).
+## Run locally
 
-## Direction
-Deep aubergine, champagne gold and glass captions. Genuine Threestar event photography, serif typography, asymmetric event stories, venue film, service guide and enquiry design. The InMoment section reuses existing marketing artwork as separate image layers with editable HTML text; it is not a single flattened banner. Five tabs explain the booth, guest uploads, mosaic display, prints/magnets and digital galleries/albums. Existing FrameFlix booth photography preserves hardware proportions. Live and album campaign images are fictional AI artwork, not Threestar event photographs or testimonials.
+Use Node.js 22 or newer. Install with `npm ci`. Set `DATA_DIR` to a private directory, then create an administrator using `node manage.cjs admin EMAIL` with the password on stdin (see deployment instructions). Start with `npm start`. The local default origin is `http://127.0.0.1:3045`. Production requires an HTTPS `PUBLIC_ORIGIN`, external `DATA_DIR`, and an owner account before startup.
 
-Gold triple-star emblem and 3STAR EVENTS GROUP naming are refined from the supplied promotional film (asset 73) and event banner (107). The SVG is a new simplified interpretation, not an exact trace. Original motto: “Elegance Made Affordable; Excellence Delivered!” A separate visiting-card source was not located; the user confirmed the logo and motto references.
+## Validation
 
-Selected originals: 128 hero; 129 ivory scene; 38 blush stage; 100 Communion; 54 birthday; 125 floral detail; 59 tables; 57 pink detail; 66 arches; 64 film. Existing photographer marks remain in source images; no removal performed. Public launch still needs confirmed contact details and final business copy.
+`npm test` exercises login, roles, CSRF rejection, private media, upload rejection, publish/unpublish, enquiry deduplication, restart persistence, pipeline history, trash/restore, permanent deletion, logout and SMTP retry/success behaviour. SMTP transport is mocked in tests; real mail delivery and the Pi/Cloudflare deployment require the documented live checks.
 
-## Verified
-Desktop and 390px mobile viewport review; responsive navigation; portfolio filter; full-photo modal; celebration guide modal; video playback; no broken images or horizontal page overflow at phone width. Native dialog supports Escape and focus containment. Reduced-motion setting respected. Form explicitly remains a local demonstration.
+## Visual assets and provenance
 
-## Next implementation phase
-Connect enquiries to the planned lead workflow and secure admin; approved contact details, downloadable brochure export and production deployment. See ../docs/threestar-implementation-plan.md.
+151 Drive files were downloaded and SHA-256 checked; 20 duplicates removed, leaving 131 unique assets (102 images, 29 videos). All unique images were reviewed in contact sheets with HEIC decoding; videos were sampled at five distributed timestamps. Audio was not fully reviewed. `media-audit.json` records source mapping. Original files remain in the private working directory and are not needed to run the site.
 
-## Local Event Studio
-All 131 unique media items are available in the media library; six starter stories appear on the preview. Choose or upload photos/videos, write a title and description, set a cover, reorder with drag/drop or arrow buttons, preview, then save a hidden draft or publish to the local site. Published stories open as media-rich event views and have a direct #event= link. Publishing does not deploy publicly. Original uploads remain unchanged; website images are resized. MP4 uploads are limited to 50 MB. Unsupported HEIC uploads need conversion (the original Drive HEICs have already been converted).
+The gold triple-star logo and motto were refined from the supplied promotional video and banner. The logo SVG is an interpretation. Photographer marks in event images are retained.
 
-## Writing and asset references
-Content uses specific service descriptions, short paragraphs, descriptive navigation and explicit next steps, following NN/G research:
-- https://www.nngroup.com/articles/concise-scannable-and-objective-how-to-write-for-the-web/
-- https://www.nngroup.com/articles/how-people-read-online/
+FrameFlix hardware photos preserve the actual booth proportions. The layered service section reuses earlier InMoment campaign art for guest photos, live walls and keepsakes, with editable HTML text. Those campaign images are fictional illustrations, not Threestar event photography. The rejected single combined booth image is not used by the site.
 
-Replaced vague captions such as “A soft spot for romance” with “Blush draping & floral stage”. Proofreading covers public page, service guide, story descriptions and studio controls. No invented prices or testimonials. The original brand motto is retained.
-
-Layered service assets: assets/booth-studio.webp, assets/setup-magnet-booth.webp, assets/magnet-lineup.webp from D:/GPT Astra/Agency Website/site/public/images. assets/live-every-perspective.webp, assets/live-one-wall.webp and assets/moments-keepsakes.webp reuse original artwork from the previous marketing banners. Full original prompts and built-in image_gen provenance: ../moments-server/docs/marketing-artwork-prompts.json. scripts/threestar-service-layers.py records the assembly and source paths. All text is HTML; responsive layout and overlap are CSS.
-
-The newly generated combined image (assets/inmoment-experience.webp) is a rejected concept, unused by the website because the pedestal proportions were inaccurate. The final section uses existing separate assets instead.
-
-Validation: node --test threestar-events/server.test.cjs checks draft visibility, publishing persistence, unknown media rejection, local write restrictions, unsupported upload rejection and private data-path protection. This is not a production security audit.
+The earlier design plan in `../docs/threestar-implementation-plan.md` is historical and includes future ideas. The feature list above describes this implementation. No payment checkout, public account signup, automated booking confirmation or customer mail campaign is included. Business settings and the policy wording should be reviewed by the operator before launch.

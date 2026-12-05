@@ -1,0 +1,32 @@
+[Unit]
+Description=Threestar Events website and studio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=threestar
+Group=threestar
+WorkingDirectory=/opt/threestar-events/threestar-events
+EnvironmentFile=/etc/threestar-events.env
+ExecStart=/usr/bin/node server.cjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/threestar-events
+
+[Install]
+WantedBy=multi-user.target

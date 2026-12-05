@@ -1,0 +1,14 @@
+NODE_ENV=production
+PUBLIC_ORIGIN=https://threestar.inmomentservices.com
+PORT=3045
+DATA_DIR=/var/lib/threestar-events
+# Only enable when Cloudflared connects directly to this localhost listener.
+TRUST_CLOUDFLARE=true
+
+# Enquiries always save in admin. SMTP enables queued staff notifications.
+# SMTP_HOST=smtp.your-provider.com
+# SMTP_PORT=587
+# SMTP_SECURE=false
+# SMTP_USER=hello@inmomentservices.com
+# SMTP_PASSWORD=your-provider-app-password
+# MAIL_FROM=hello@inmomentservices.com
