@@ -1,8 +1,13 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import express from 'express';
+import assistantProxy from './assistant-proxy.cjs';
 dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env.live') });
 const { createLiveApp } = await import('./server.js');
 const live = createLiveApp();
-const server = live.app.listen(Number(process.env.LIVE_PORT || 3021), process.env.LIVE_HOST || '127.0.0.1', () => console.log(`Moments Live listening on port ${process.env.LIVE_PORT || 3021}`));
+const app = express();
+app.use('/assistant', (req,res) => assistantProxy(req,res,{brand:'live',path:req.originalUrl,client:process.env.TRUST_CLOUDFLARE==='true'?String(req.headers['cf-connecting-ip']||req.socket.remoteAddress):req.socket.remoteAddress}));
+app.use(live.app);
+const server = app.listen(Number(process.env.LIVE_PORT || 3021), process.env.LIVE_HOST || '127.0.0.1', () => console.log(`Moments Live listening on port ${process.env.LIVE_PORT || 3021}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => { live.close(); process.exit(0); }));
