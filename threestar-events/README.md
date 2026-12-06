@@ -37,3 +37,8 @@ The gold triple-star logo and motto were refined from the supplied promotional v
 FrameFlix hardware photos preserve the actual booth proportions. The layered service section reuses earlier InMoment campaign art for guest photos, live walls and keepsakes, with editable HTML text. Those campaign images are fictional illustrations, not Threestar event photography. The rejected single combined booth image is not used by the site.
 
 The earlier design plan in `../docs/threestar-implementation-plan.md` is historical and includes future ideas. The feature list above describes this implementation. No payment checkout, public account signup, automated booking confirmation or customer mail campaign is included. Business settings and the policy wording should be reviewed by the operator before launch.
+
+## Responsive audit - 6 December 2026
+
+Checked all five InMoment service panels in-browser at 320, 390, 768, 1024 and 1440 CSS pixels. Fixed inset images inheriting their HTML height while their width shrank, removed the keepsake cover crop, and replaced absolute caption offsets with normal-flow layout. All service images retain source proportions; captions do not overlap images; no horizontal page overflow. Mobile navigation, event dialog, keyboard tab selection and enquiry service preselection also checked. These are local browser viewport checks, not physical iOS/Android device tests. Backend test suite passed.
+
