@@ -1,0 +1,210 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: #243d36;
+  background: #faf9f5;
+  display: flex;
+  flex-direction: column;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #c9d0c7;
+  background: #fff;
+  color: #243d36;
+  padding: 10px 13px;
+  border-radius: 10px;
+  min-height: 42px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #ad7a31;
+  outline-offset: 2px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: #203c34;
+  color: #fff;
+}
+header small {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: #e4d6b7;
+}
+h1 {
+  font:
+    500 23px/1.2 Georgia,
+    serif;
+  margin: 4px 0;
+}
+header button {
+  font-size: 24px;
+  border: 0;
+  background: none;
+  color: white;
+  padding: 0 8px;
+}
+main,
+#contact {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
+  min-height: 0;
+}
+p {
+  margin: 0 0 12px;
+}
+#suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+#suggestions button {
+  font-size: 12px;
+  text-align: left;
+}
+.bubble {
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 14px;
+  background: #eef0e9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble.user {
+  background: #203c34;
+  color: #fff;
+  margin-left: 24px;
+}
+.bubble.assistant {
+  margin-right: 12px;
+}
+footer {
+  padding: 12px 16px;
+  border-top: 1px solid #dedfd5;
+  background: #fff;
+}
+#message-form {
+  display: flex;
+  gap: 8px;
+}
+textarea,
+input,
+select {
+  width: 100%;
+  border: 1px solid #c8cfc6;
+  border-radius: 9px;
+  padding: 10px;
+  color: #243d36;
+  background: #fff;
+  font-size: 16px;
+}
+textarea {
+  resize: none;
+}
+.primary {
+  background: #203c34;
+  color: #fff;
+  border-color: #203c34;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.actions button {
+  font-size: 12px;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+}
+.privacy {
+  font-size: 10px;
+  color: #57665e;
+  margin: 4px 0 0;
+}
+.privacy a {
+  color: inherit;
+}
+#status,
+#lead-status {
+  font-size: 13px;
+  color: #805321;
+}
+#lead-form {
+  display: grid;
+  gap: 12px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.consent input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+h2 {
+  font:
+    25px Georgia,
+    serif;
+  margin: 16px 0 10px;
+}
+[hidden] {
+  display: none !important;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+body[data-brand="threestar"] header,
+body[data-brand="threestar"] .primary,
+body[data-brand="threestar"] .bubble.user {
+  background: #352338;
+}
+body[data-brand="inmoment"] header,
+body[data-brand="inmoment"] .primary,
+body[data-brand="inmoment"] .bubble.user {
+  background: #29251f;
+}
+body[data-brand="frameflix"] header,
+body[data-brand="frameflix"] .primary,
+body[data-brand="frameflix"] .bubble.user {
+  background: #664737;
+}

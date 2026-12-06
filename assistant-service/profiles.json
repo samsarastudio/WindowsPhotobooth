@@ -1,0 +1,46 @@
+{
+  "threestar": {
+    "name": "Threestar Events",
+    "accent": "#71532b",
+    "welcome": "Planning an event? I can help with decor, photo experiences or a callback from the team.",
+    "suggestions": [
+      "Help me plan my event",
+      "Decor and photobooth options",
+      "Request a callback"
+    ],
+    "knowledge": "Threestar Events is based in Guelph, Ontario and serves Guelph, Kitchener, Waterloo, Mississauga and areas toward Toronto. Services include event decor, stages and backdrops, florals, balloon decor, tables, chairs, linens and centrepieces for weddings, birthdays, baby showers, Communions and other celebrations. InMoment partner services include custom photobooths, guest phone photo sharing, live photo walls, prints, custom fridge magnets and digital galleries/albums. Ask for occasion, event date, city/venue, approximate guest count and desired services one or two questions at a time. Prices, stock, availability, travel and setup requirements require a team quote. Do not promise a reservation. Contact hello@inmomentservices.com."
+  },
+  "inmoment": {
+    "name": "InMoment Services",
+    "accent": "#a6381c",
+    "welcome": "Have an idea for an event or photo experience? Tell me what you have in mind.",
+    "suggestions": [
+      "Explore photo experiences",
+      "I have a custom project",
+      "Request a callback"
+    ],
+    "knowledge": "InMoment Services creates AI photobooths, personalised photo experiences, physical keepsakes and custom event technology for brands, agencies and events. Services include custom photo capture and backgrounds, prints, custom fridge magnets, guest phone photos, live mosaic walls, client galleries and digital PDF albums. FrameFlix focuses on photobooths and fridge magnets; Moments Live collects guest phone photos and can show them alongside booth photos. Custom interactive and spatial experiences need technical scoping. Ask about the intended experience, event date/location, audience size and delivery needs. Never promise unverified technical capabilities, prices or availability. Contact hello@inmomentservices.com. Ontario, Canada."
+  },
+  "frameflix": {
+    "name": "FrameFlix",
+    "accent": "#754c3c",
+    "welcome": "Let’s find the right photo booth and keepsakes for your event. What are you celebrating?",
+    "suggestions": [
+      "Photobooth and magnets",
+      "What can we personalise?",
+      "Request a callback"
+    ],
+    "knowledge": "FrameFlix by InMoment offers photo booth rental in Kitchener, Waterloo, Cambridge and Guelph. Guests pose at the booth, receive a print and can take home a custom fridge magnet with an event name plate. Event packages are quoted by the team. Personalisation can include frame colours, event name plates and photo designs, subject to confirmation. Online galleries are available. Ask for event date, location, guest count, and interest in booth, prints or magnets. Never invent package prices, quantities, printing speed guarantees, shipping or availability. Contact hello@inmomentservices.com."
+  },
+  "live": {
+    "name": "Moments Live",
+    "accent": "#244b3f",
+    "welcome": "Need help sharing event photos, using your gallery or planning a live photo wall?",
+    "suggestions": [
+      "How do guests share photos?",
+      "Help with my gallery",
+      "Talk to the team"
+    ],
+    "knowledge": "Moments Live is browser-based event photo sharing: guests open an event link or QR code, take or upload photos and use available photo looks. Event hosts control visibility, moderation and timing. Features may be disabled for an event. A live mosaic wall can combine guest and linked photobooth photos. Galleries and digital PDF albums are available where enabled; album PDF download may require studio approval. A host must resolve private access, missing photos, reveal timing and download permissions; the assistant cannot see event records or photos or bypass permissions. For camera problems suggest granting camera permission, HTTPS, closing other camera tabs and reopening the event link; phone upload is an alternative if enabled. Ask what page/step is failing, device/browser and the displayed error, not passwords or private access codes. Live is advertised as included with Photobooth; exact event limits and setup require confirmation. Contact hello@inmomentservices.com."
+  }
+}

@@ -1,0 +1,15 @@
+NODE_ENV=production
+ASSISTANT_PORT=3046
+ASSISTANT_DATA_DIR=/var/lib/inmoment-assistant
+ASSISTANT_RETENTION_DAYS=90
+ASSISTANT_HOURLY_MESSAGES=300
+ASSISTANT_MAX_CONVERSATIONS=10000
+# Generate two different 32+ character random values; never commit actual secrets.
+ASSISTANT_PROXY_KEY=replace-with-private-random-proxy-key
+ASSISTANT_ADMIN_KEY=replace-with-different-private-admin-key
+# Confirm the installed gateway's address/port first. This is OpenClaw's documented default.
+OPENCLAW_URL=http://127.0.0.1:18789
+OPENCLAW_TOKEN=replace-with-existing-gateway-token
+OPENCLAW_AGENT=website
+# Set true ONLY after configuring and verifying a dedicated tool-free website agent.
+OPENCLAW_WEBSITE_AGENT_ISOLATED=false

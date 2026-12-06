@@ -1,0 +1,29 @@
+[Unit]
+Description=InMoment service assistant and callback inbox
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=inmoment-assistant
+Group=inmoment-assistant
+WorkingDirectory=/opt/threestar-events/assistant-service
+EnvironmentFile=/etc/inmoment-assistant.env
+ExecStart=/usr/bin/node server.cjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/inmoment-assistant
+
+[Install]
+WantedBy=multi-user.target

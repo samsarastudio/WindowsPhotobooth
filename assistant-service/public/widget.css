@@ -1,0 +1,51 @@
+#im-assistant-launcher {
+  position: fixed;
+  right: 20px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 10020;
+  border: 1px solid #bba67d;
+  background: #213c35;
+  color: #fff;
+  border-radius: 100px;
+  padding: 14px 23px;
+  min-height: 48px;
+  font:
+    600 15px/1.2 system-ui,
+    sans-serif;
+  box-shadow: 0 6px 24px #0003;
+  cursor: pointer;
+}
+#im-assistant-launcher:focus-visible {
+  outline: 3px solid #d7ad65;
+  outline-offset: 4px;
+}
+#im-assistant-frame {
+  position: fixed;
+  right: 20px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  width: 390px;
+  max-width: calc(100% - 24px);
+  height: 640px;
+  max-height: calc(100dvh - 112px);
+  border: 1px solid #d5d8ce;
+  border-radius: 22px;
+  z-index: 10021;
+  box-shadow: 0 14px 65px #0004;
+  background: #faf9f5;
+  color-scheme: light;
+}
+#im-assistant-frame[hidden] {
+  display: none;
+}
+@media (max-width: 600px) {
+  #im-assistant-launcher {
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 18px;
+  }
+  #im-assistant-frame {
+    right: 12px;
+    bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 156px);
+  }
+}

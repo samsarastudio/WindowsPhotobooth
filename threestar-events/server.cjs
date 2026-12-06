@@ -1,5 +1,6 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const store = require('./lib/store.cjs'), auth = require('./lib/auth.cjs'), mail = require('./lib/notifications.cjs');
+const assistantProxy = require('./lib/assistant-proxy.cjs');
 const production = process.env.NODE_ENV === 'production';
 const origin = new URL(process.env.PUBLIC_ORIGIN || 'http://127.0.0.1:3045');
 if (production && (origin.protocol !== 'https:' || !process.env.DATA_DIR)) throw Error('Production requires HTTPS PUBLIC_ORIGIN and DATA_DIR.');
@@ -71,6 +72,7 @@ const server = http.createServer(async (req, res) => {
     if (host !== origin.host && !/^localhost(?::\d+)?$|^127\.0\.0\.1(?::\d+)?$/.test(host)) throw error(403, 'Unknown hostname.');
     const url = new URL(req.url, origin); let p = decodeURIComponent(url.pathname);
     if (p.includes('\0') || p.includes('\\') || p.split('/').includes('..')) throw error(404, 'Not found');
+    if (p.startsWith('/assistant/')) return assistantProxy(req,res,{brand:'threestar',client:ip(req)});
     if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, service: 'threestar-events', version: '1.0.0' });
     if (p === '/api/events' && req.method === 'GET') return json(res, 200, publicEvents());
     if (p === '/api/site' && req.method === 'GET') { const { email, phone, serviceArea, experiencesEnabled } = store.read().settings; return json(res, 200, { email, phone, serviceArea, experiencesEnabled }); }

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Service assistant</title>
+    <link rel="stylesheet" href="/assistant/chat.css" />
+    <script defer src="/assistant/chat.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>HERE TO HELP · AI ASSISTANT</small>
+        <h1 id="name">Let’s talk</h1>
+      </div>
+      <button id="close" aria-label="Close chat">×</button>
+    </header>
+    <main id="conversation">
+      <p id="welcome">Opening your conversation…</p>
+      <div id="suggestions"></div>
+      <div
+        id="messages"
+        role="log"
+        aria-label="Conversation"
+        aria-live="polite"
+      ></div>
+      <p id="status" role="status"></p>
+    </main>
+    <section id="contact" hidden>
+      <button id="back">← Back to chat</button>
+      <h2>Talk to the team</h2>
+      <p>
+        Tell us how to reach you. We’ll review your request and conversation.
+      </p>
+      <form id="lead-form">
+        <label
+          >I’d like<select name="type">
+            <option value="enquiry">A reply to my enquiry</option>
+            <option value="callback">A callback</option>
+          </select></label
+        >
+        <label
+          >Name<input name="name" autocomplete="name" maxlength="120" required
+        /></label>
+        <label
+          >Email<input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+        /></label>
+        <label
+          >Phone<input
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            maxlength="50"
+        /></label>
+        <label
+          >Best time to contact you (include time zone)<input
+            name="preferred"
+            maxlength="200"
+            placeholder="e.g. Weekdays after 4 pm, Ontario"
+        /></label>
+        <label
+          >What can we help with?<textarea
+            name="details"
+            rows="2"
+            maxlength="2000"
+          ></textarea>
+        </label>
+        <label class="consent"
+          ><input name="consent" type="checkbox" required /> I agree to be
+          contacted about this request and to share this conversation with the
+          team.</label
+        >
+        <button class="primary" type="submit">Send request</button>
+        <p id="lead-status" role="status"></p>
+      </form>
+    </section>
+    <footer>
+      <form id="message-form">
+        <label class="sr" for="message">Your message</label
+        ><textarea
+          id="message"
+          rows="2"
+          maxlength="2000"
+          placeholder="How can we help?"
+          required
+        ></textarea
+        ><button class="primary" id="send" type="submit">Send</button>
+      </form>
+      <div class="actions">
+        <button id="contact-button">Talk to the team</button
+        ><button id="clear">Clear chat</button>
+      </div>
+      <details class="privacy">
+        <summary>AI chat · About your conversation</summary>
+        <p id="privacy"></p>
+        <p>
+          Messages are processed through OpenClaw and OpenAI to prepare replies.
+          Please don’t share passwords or payment details. Clear chat removes
+          the app record and its contact request. Gateway/provider logs and
+          backups have separate retention; contact hello@inmomentservices.com
+          for access or deletion requests. Contact details are used to reply,
+          not to subscribe you to marketing.
+        </p>
+      </details>
+    </footer>
+  </body>
+</html>
