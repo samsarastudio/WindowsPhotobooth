@@ -4,6 +4,10 @@ ASSISTANT_DATA_DIR=/var/lib/inmoment-assistant
 ASSISTANT_RETENTION_DAYS=90
 ASSISTANT_HOURLY_MESSAGES=300
 ASSISTANT_MAX_CONVERSATIONS=10000
+ASSISTANT_SITE_DAILY_REQUESTS=5
+ASSISTANT_DAILY_REQUESTS=15
+ASSISTANT_SITE_DAILY_TOKENS=20000
+ASSISTANT_DAILY_TOKENS=50000
 # Generate two different 32+ character random values; never commit actual secrets.
 ASSISTANT_PROXY_KEY=replace-with-private-random-proxy-key
 ASSISTANT_ADMIN_KEY=replace-with-different-private-admin-key

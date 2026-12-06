@@ -113,6 +113,60 @@ async function fixture(t, opts = {}) {
   }
   return { call, requests, base, dir };
 }
+test("daily caps pause AI across new sessions but keep callbacks available and reset next UTC day", async (t) => {
+  let now = Date.parse("2026-12-06T23:59:00Z");
+  const f = await fixture(t, { clock: () => now, env: { ...env, ASSISTANT_SITE_DAILY_REQUESTS: "1", ASSISTANT_DAILY_REQUESTS: "2" } });
+  const post = brand => f.call("/message", { brand, method: "POST", body: { message: "Hello" } });
+  assert.equal((await post("threestar")).data.paused, undefined);
+  assert.equal((await post("threestar")).data.paused, true);
+  assert.equal((await post("live")).data.paused, undefined);
+  assert.equal((await post("frameflix")).data.paused, true);
+  assert.equal(f.requests.length, 2);
+  const lead = await f.call("/lead", { brand: "frameflix", method: "POST", body: { name: "Guest", phone: "+15551234567", consent: true, type: "callback" } });
+  assert.equal(lead.status, 201);
+  now += 120000;
+  assert.equal((await post("threestar")).data.paused, undefined);
+  assert.equal(f.requests.length, 3);
+});
+test("daily ledger reservations survive restart, enforce tokens and account for prior usage", () => {
+  const create = require("../daily-caps.cjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "caps-test-"));
+  const file = path.join(dir, "caps.json");
+  const args = { file, write: (p,v) => fs.writeFileSync(p, JSON.stringify(v)), clock: () => Date.parse("2026-12-06T12:00:00Z"), usage: { days: {} }, env: { ASSISTANT_SITE_DAILY_TOKENS: "100", ASSISTANT_DAILY_TOKENS: "150" } };
+  try {
+    let caps = create(args);
+    const ticket = caps.reserve("live", 60);
+    assert.ok(ticket);
+    assert.equal(caps.reserve("live", 60), null);
+    caps = create(args);
+    assert.equal(caps.reserve("live", 60), null);
+    assert.ok(caps.reserve("threestar", 60));
+    assert.equal(caps.reserve("frameflix", 60), null);
+    caps.settle(ticket, 90);
+    assert.equal(caps.status().total.tokens, 150);
+    caps.settle(null, 0);
+    assert.equal(caps.status().total.tokens, 150);
+    fs.unlinkSync(file);
+    caps = create({ ...args, usage: { days: { "2026-12-06": { live: { requests: 5, reported: 5, total: 20 } } } } });
+    assert.equal(caps.reserve("live", 1), null);
+    assert.throws(() => create({ ...args, env: { ASSISTANT_DAILY_REQUESTS: "invalid" } }));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test("concurrent calls reserve the last allowance before contacting the provider", async (t) => {
+  let release, entered;
+  const started = new Promise(r => { entered = r; });
+  const wait = new Promise(r => { release = r; });
+  const f = await fixture(t, { env: { ...env, ASSISTANT_DAILY_REQUESTS: "1" }, fetch: async () => {
+    entered(); await wait;
+    return Response.json({ choices: [{ message: { content: '{"reply":"Hello","handoff":false}' } }] });
+  }});
+  const first = f.call("/message", { method: "POST", body: { message: "Hello" } });
+  await started;
+  const second = await f.call("/message", { brand: "live", method: "POST", body: { message: "Hello" } });
+  release();
+  assert.equal(second.data.paused, true);
+  await first;
+});
 test("preferred name is remembered per service, available to admin and cleared with history", async (t) => {
   const f = await fixture(t);
   assert.equal((await f.call("/history", { method: "POST", body: { name: "   " } })).status, 400);

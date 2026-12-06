@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let page = "/",
-    pending = false, visitorName = "", welcome = "";
+    pending = false, visitorName = "", welcome = "", nameEntrySupported = false;
   function showWelcome(returning = false) {
     const ready = Boolean(visitorName);
     $("name-form").hidden = ready;
@@ -68,6 +68,7 @@
     document.body.dataset.brand = c.brand;
     $("name").textContent = c.name;
     welcome = c.welcome;
+    nameEntrySupported = c.nameEntrySupported === true;
     $("privacy").textContent =
       `Your chat and contact requests are stored on our server for up to ${c.retentionDays} days of inactivity and can be reviewed by our team. An essential cookie lets this browser resume the conversation.`;
     for (const text of c.suggestions) {
@@ -78,6 +79,7 @@
       $("suggestions").append(b);
     }
     const h = await api("history");
+    nameEntrySupported ||= Object.hasOwn(h, "visitorName");
     visitorName = h.visitorName || "";
     showWelcome(true);
     h.messages.forEach((m) => bubble(m.role, m.text));
@@ -87,6 +89,10 @@
   $("name-form").onsubmit = async (e) => {
     e.preventDefault();
     if (pending) return;
+    if (!nameEntrySupported) {
+      $("name-status").textContent = "Chat is being updated. Please refresh shortly, or email hello@inmomentservices.com.";
+      return;
+    }
     pending = true;
     const button = e.submitter;
     button.disabled = true;
@@ -113,6 +119,7 @@
       $("status").textContent = r.handoff
         ? "You can use “Talk to the team” below."
         : "";
+      if (r.paused) contact(true);
     } catch (e) {
       $("status").textContent = e.message;
     } finally {
