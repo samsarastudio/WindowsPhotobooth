@@ -161,6 +161,8 @@ textarea {
   display: grid;
   gap: 12px;
 }
+#name-form { display: grid; gap: 14px; padding: 8px 0 20px; }
+#name-form h2 { line-height: 1.25; }
 label {
   display: grid;
   gap: 4px;

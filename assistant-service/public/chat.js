@@ -1,7 +1,19 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let page = "/",
-    pending = false;
+    pending = false, visitorName = "", welcome = "";
+  function showWelcome(returning = false) {
+    const ready = Boolean(visitorName);
+    $("name-form").hidden = ready;
+    $("suggestions").hidden = !ready;
+    $("message-form").hidden = !ready;
+    $("contact-button").hidden = !ready;
+    $("welcome").textContent = ready
+      ? `${returning ? "Welcome back" : "Nice to meet you"}, ${visitorName}! ${welcome}`
+      : "Welcome! Let’s start with a quick introduction.";
+    if (ready && !$("lead-form").elements.name.value)
+      $("lead-form").elements.name.value = visitorName;
+  }
   const api = async (path, method = "GET", data) => {
     const r = await fetch("/assistant/" + path, {
       method,
@@ -34,6 +46,7 @@
     $("conversation").scrollTop = $("conversation").scrollHeight;
   }
   function contact(show) {
+    if (!visitorName) return;
     $("contact").hidden = !show;
     $("conversation").hidden = show;
     $("message-form").hidden = show;
@@ -54,7 +67,7 @@
     const c = await api("config");
     document.body.dataset.brand = c.brand;
     $("name").textContent = c.name;
-    $("welcome").textContent = c.welcome;
+    welcome = c.welcome;
     $("privacy").textContent =
       `Your chat and contact requests are stored on our server for up to ${c.retentionDays} days of inactivity and can be reviewed by our team. An essential cookie lets this browser resume the conversation.`;
     for (const text of c.suggestions) {
@@ -65,12 +78,29 @@
       $("suggestions").append(b);
     }
     const h = await api("history");
+    visitorName = h.visitorName || "";
+    showWelcome(true);
     h.messages.forEach((m) => bubble(m.role, m.text));
     if (h.lead) saved(h.lead.reference);
-    if (!location.search.includes("automatic=1")) $("message").focus();
+    if (!location.search.includes("automatic=1")) $(visitorName ? "message" : "visitor-name").focus();
   }
-  async function send(text) {
+  $("name-form").onsubmit = async (e) => {
+    e.preventDefault();
     if (pending) return;
+    pending = true;
+    const button = e.submitter;
+    button.disabled = true;
+    $("name-status").textContent = "";
+    try {
+      const result = await api("history", "POST", { name: $("visitor-name").value.trim() });
+      visitorName = result.visitorName;
+      showWelcome();
+      $("message").focus();
+    } catch (err) { $("name-status").textContent = err.message; }
+    finally { pending = false; button.disabled = false; }
+  };
+  async function send(text) {
+    if (pending || !visitorName) return;
     pending = true;
     $("send").disabled = true;
     $("message").disabled = true;
@@ -139,7 +169,13 @@
       $("lead-status").textContent = "";
       $("lead-form").querySelector("button[type=submit]").disabled = false;
       $("status").textContent = "Chat cleared.";
-      contact(false);
+      $("contact").hidden = true;
+      $("conversation").hidden = false;
+      visitorName = "";
+      $("name-form").reset();
+      $("name-status").textContent = "";
+      showWelcome();
+      $("visitor-name").focus();
     } catch (e) {
       $("status").textContent = e.message;
     }

@@ -17,7 +17,14 @@
     </header>
     <main id="conversation">
       <p id="welcome">Opening your conversation…</p>
-      <div id="suggestions"></div>
+      <form id="name-form" hidden>
+        <h2>Hi there! What should we call you?</h2>
+        <p>A first name or nickname is perfect.</p>
+        <label>Your name<input id="visitor-name" autocomplete="given-name" maxlength="80" required /></label>
+        <button class="primary" type="submit">Let’s chat</button>
+        <p id="name-status" role="status"></p>
+      </form>
+      <div id="suggestions" hidden></div>
       <div
         id="messages"
         role="log"
@@ -79,7 +86,7 @@
       </form>
     </section>
     <footer>
-      <form id="message-form">
+      <form id="message-form" hidden>
         <label class="sr" for="message">Your message</label
         ><textarea
           id="message"
@@ -91,7 +98,7 @@
         ><button class="primary" id="send" type="submit">Send</button>
       </form>
       <div class="actions">
-        <button id="contact-button">Talk to the team</button
+        <button id="contact-button" hidden>Talk to the team</button
         ><button id="clear">Clear chat</button>
       </div>
       <details class="privacy">

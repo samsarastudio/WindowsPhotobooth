@@ -113,6 +113,22 @@ async function fixture(t, opts = {}) {
   }
   return { call, requests, base, dir };
 }
+test("preferred name is remembered per service, available to admin and cleared with history", async (t) => {
+  const f = await fixture(t);
+  assert.equal((await f.call("/history", { method: "POST", body: { name: "   " } })).status, 400);
+  const intro = await f.call("/history", { method: "POST", body: { name: "  José  " } });
+  assert.equal(intro.data.visitorName, "José");
+  assert.equal(f.requests.length, 0); // Introduction does not consume AI tokens.
+  const cookie = intro.cookie;
+  assert.equal((await f.call("/history", { cookie })).data.visitorName, "José");
+  assert.equal((await f.call("/history", { cookie, brand: "live" })).data.visitorName, "");
+  const list = await f.call("/admin/conversations?q=Jos", { admin: true });
+  assert.equal(list.data.items[0].visitorName, "José");
+  await f.call("/message", { method: "POST", cookie, body: { message: "Hello" } });
+  assert.match(f.requests[0].messages.at(-1).content, /José/);
+  await f.call("/history", { method: "DELETE", cookie });
+  assert.equal((await f.call("/history", { cookie })).data.visitorName, "");
+});
 test("service context, private durable history, lead consent, idempotency and admin management", async (t) => {
   const f = await fixture(t);
   for (const brand of ["threestar", "inmoment", "frameflix", "live"])
