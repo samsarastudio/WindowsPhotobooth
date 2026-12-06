@@ -14,6 +14,43 @@ const env = {
   OPENCLAW_AGENT: "website",
   OPENCLAW_WEBSITE_AGENT_ISOLATED: "true",
 };
+test("usage is private, separated by brand, date-filtered and durable after deletion and restart", async (t) => {
+  let now = Date.parse("2026-12-06T12:00:00Z"), count = 0;
+  const f = await fixture(t, { clock: () => now, fetch: async () => {
+    count++;
+    if (count === 4) throw Error("Gateway timeout");
+    const usage = count === 1 ? { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 }
+      : count === 2 ? { input_tokens: 40, output_tokens: 10 }
+      : count === 5 ? { prompt_tokens: -1, completion_tokens: 20 }
+      : undefined;
+    return Response.json({ usage, choices: [{ message: { content: count === 2 ? "malformed" : '{"reply":"Hello","handoff":false}' } }] });
+  }});
+  assert.equal((await f.call("/admin/usage")).status, 403);
+  assert.equal((await f.call("/admin/usage?days=invalid", { admin: true })).status, 400);
+  const first = await f.call("/message", { method: "POST", body: { message: "hello" } });
+  await f.call("/history", { method: "DELETE", cookie: first.cookie });
+  await f.call("/message", { brand: "live", method: "POST", body: { message: "hello" } });
+  now += 86400000;
+  for (const brand of ["frameflix", "inmoment", "frameflix"])
+    await f.call("/message", { brand, method: "POST", body: { message: "hello" } });
+  const report = (await f.call("/admin/usage?days=all", { admin: true })).data;
+  assert.equal(report.items.length, 4);
+  assert.equal(report.items.find(x => x.brand === "threestar").total, 120);
+  assert.equal(report.items.find(x => x.brand === "live").total, 50); // billed even when reply malformed
+  assert.equal(report.items.find(x => x.brand === "frameflix").requests, 2);
+  assert.equal(report.items.find(x => x.brand === "frameflix").reported, 0);
+  assert.equal(report.items.find(x => x.brand === "inmoment").requests, 1);
+  const today = (await f.call("/admin/usage?days=1", { admin: true })).data;
+  assert.equal(today.items.find(x => x.brand === "threestar").requests, 0);
+  const second = createAssistant({ env, dataDir: f.dir, clock: () => now });
+  await new Promise(r => second.listen(0, "127.0.0.1", r));
+  try {
+    const response = await fetch(`http://127.0.0.1:${second.address().port}/admin/usage?days=all`, { headers: { "X-Assistant-Key": env.ASSISTANT_ADMIN_KEY } });
+    assert.deepEqual(await response.json(), report);
+  } finally { await new Promise(r => second.close(r)); }
+  const stored = fs.readFileSync(path.join(f.dir, "usage.json"), "utf8");
+  assert.ok(!stored.includes("hello") && !stored.includes(first.cookie));
+});
 async function fixture(t, opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "assistant-test-"));
   const requests = [];
