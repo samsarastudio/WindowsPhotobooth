@@ -14,6 +14,48 @@ const env = {
   OPENCLAW_AGENT: "website",
   OPENCLAW_WEBSITE_AGENT_ISOLATED: "true",
 };
+test("admin takeover delivers team replies without AI spending and handback retains caps", async (t) => {
+  const f = await fixture(t, { env: { ...env, ASSISTANT_SITE_DAILY_REQUESTS: "1" } });
+  const first = await f.call("/message", { method: "POST", body: { message: "Hello" } });
+  const cookie = first.cookie;
+  const list = (await f.call("/admin/conversations", { admin: true })).data;
+  const endpoint = "/admin/conversation/" + list.items[0].id;
+  const action = body => f.call(endpoint, { admin: true, method: "POST", body });
+  assert.equal((await f.call(endpoint, { method: "POST", body: { action: "takeover" } })).status, 403);
+  const reply = { action: "reply", message: "Hello from our team", requestId: "test-reply-123456789" };
+  assert.equal((await action(reply)).status, 409);
+  assert.equal((await action({ action: "takeover" })).data.mode, "human");
+  await action({ status: "Contacted", notes: "Private notes" });
+  assert.equal((await f.call("/message", { cookie, method: "POST", body: { message: "Can we talk?" } })).data.human, true);
+  assert.equal((await action(reply)).status, 200);
+  assert.equal((await action(reply)).status, 200);
+  const history = (await f.call("/history", { cookie })).data;
+  assert.equal(history.mode, "human");
+  assert.equal(history.messages.filter(m => m.sender === "team").length, 1);
+  assert.equal(history.messages.at(-1).text, reply.message);
+  assert.ok(!JSON.stringify(history).includes("Private notes"));
+  assert.equal(f.requests.length, 1);
+  assert.equal((await f.call("/history", { cookie, brand: "live" })).data.messages.length, 0);
+  const stored = JSON.parse(fs.readFileSync(path.join(f.dir, "conversations", list.items[0].id + ".json")));
+  assert.equal(stored.mode, "human");
+  assert.equal((await action({ action: "handback" })).data.mode, "ai");
+  assert.equal((await f.call("/message", { cookie, method: "POST", body: { message: "Again" } })).data.paused, true);
+  assert.equal(f.requests.length, 1);
+});
+test("handback resumes AI with team conversation context", async (t) => {
+  const f = await fixture(t);
+  const seed = await f.call("/history", { method: "POST", body: { name: "Guest" } });
+  const inbox = (await f.call("/admin/conversations", { admin: true })).data;
+  const endpoint = "/admin/conversation/" + inbox.items[0].id;
+  const action = body => f.call(endpoint, { admin: true, method: "POST", body });
+  await action({ action: "takeover" });
+  await action({ action: "reply", message: "We discussed a June event", requestId: "team-reply-context-001" });
+  await action({ action: "handback" });
+  const result = await f.call("/message", { cookie: seed.cookie, method: "POST", body: { message: "What next?" } });
+  assert.equal(result.status, 200);
+  assert.equal(f.requests.length, 1);
+  assert.ok(f.requests[0].messages.some(m => m.content === "We discussed a June event"));
+});
 test("usage is private, separated by brand, date-filtered and durable after deletion and restart", async (t) => {
   let now = Date.parse("2026-12-06T12:00:00Z"), count = 0;
   const f = await fixture(t, { clock: () => now, fetch: async () => {
@@ -430,6 +472,10 @@ test("simultaneous messages cannot overwrite history", async (t) => {
     body: { message: "Two" },
   });
   assert.equal(second.status, 409);
+  const inbox = (await f.call("/admin/conversations", { admin: true })).data;
+  assert.equal((await f.call("/admin/conversation/" + inbox.items[0].id, {
+    admin: true, method: "POST", body: { action: "takeover" },
+  })).status, 409);
   release();
   assert.equal((await first).status, 200);
   assert.equal(

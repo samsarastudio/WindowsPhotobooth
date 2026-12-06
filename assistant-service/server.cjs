@@ -341,12 +341,29 @@ function createAssistant(options = {}) {
           }
           if (req.method === "POST") {
             const b = await body(req);
+            if (busy.has(match[1])) throw fail(409, "An AI reply is finishing. Try takeover again shortly.");
+            if (!fs.existsSync(file(match[1]))) throw fail(404, "Conversation not found.");
+            const latest = read(file(match[1]));
+            if (["takeover", "handback", "reply"].includes(b.action)) {
+              if (b.action === "reply") {
+                if (latest.mode !== "human") throw fail(409, "Take over this chat before replying.");
+                const text = clean(b.message, 3000);
+                if (!text || typeof b.message !== "string" || b.message.length > 3000 || !/^[a-zA-Z0-9-]{16,80}$/.test(b.requestId || ""))
+                  throw fail(400, "Write a reply up to 3,000 characters.");
+                if (latest.messages.some(m => m.requestId === b.requestId)) return json(res, 200, latest);
+                if (latest.messages.length >= 500) throw fail(400, "This conversation is full. Follow up using the visitor’s contact request.");
+                latest.messages.push({ role: "assistant", sender: "team", text, at: clock(), requestId: b.requestId });
+              } else latest.mode = b.action === "takeover" ? "human" : "ai";
+              latest.updated = clock();
+              write(file(latest.id), latest);
+              return json(res, 200, latest);
+            }
             if (!["New", "Contacted", "Closed", "Spam"].includes(b.status))
               throw fail(400, "Choose a valid status.");
-            c.status = b.status;
-            c.notes = clean(b.notes, 4000);
-            c.updated = clock();
-            write(file(c.id), c);
+            latest.status = b.status;
+            latest.notes = clean(b.notes, 4000);
+            latest.updated = clock();
+            write(file(latest.id), latest);
             return json(res, 200, { ok: true });
           }
         }
@@ -408,6 +425,7 @@ function createAssistant(options = {}) {
         return json(res, 200, {
           messages: c?.messages || [],
           visitorName: c?.visitorName || "",
+          mode: c?.mode === "human" ? "human" : "ai",
           lead: c?.lead ? { reference: c.lead.reference } : null,
         });
       if (p === "/history" && req.method === "POST") {
@@ -416,6 +434,9 @@ function createAssistant(options = {}) {
         const name = clean(b.name, 80).replace(/[\r\n\t]/g, " ");
         if (!name || typeof b.name !== "string" || b.name.length > 80)
           throw fail(400, "Please enter your first name or a nickname (up to 80 characters).");
+        if (busy.has(c.id)) throw fail(409, "Wait for the reply to finish.");
+        if (!fs.existsSync(file(c.id))) throw fail(409, "Chat was cleared. Please refresh.");
+        c = read(file(c.id));
         c.visitorName = name;
         c.updated = clock();
         write(file(c.id), c);
@@ -451,6 +472,9 @@ function createAssistant(options = {}) {
             400,
             "Add your name, a valid contact, and permission to reply. Callbacks need a phone number.",
           );
+        if (busy.has(c.id)) throw fail(409, "Wait for the reply to finish.");
+        if (!fs.existsSync(file(c.id))) throw fail(409, "Chat was cleared. Please refresh.");
+        c = read(file(c.id));
         if (c.lead) return json(res, 200, { reference: c.lead.reference });
         limit("lead:" + ip, 8);
         c.lead = {
@@ -474,6 +498,15 @@ function createAssistant(options = {}) {
           text = clean(b.message, 2000);
         if (!text || typeof b.message !== "string" || b.message.length > 2000)
           throw fail(400, "Write a message up to 2,000 characters.");
+        if (!fs.existsSync(file(c.id))) throw fail(409, "Chat was cleared. Please refresh.");
+        c = read(file(c.id));
+        if (c.mode === "human") {
+          if (c.messages.length >= 500) throw fail(400, "This conversation is full. Please contact the team.");
+          c.messages.push({ role: "user", text, at: clock() });
+          c.updated = clock();
+          write(file(c.id), c);
+          return json(res, 200, { human: true, handoff: false });
+        }
         if (c.messages.length >= 80)
           throw fail(
             400,

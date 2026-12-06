@@ -38,12 +38,35 @@
     )
       page = e.data.path;
   });
-  function bubble(role, text) {
+  function bubble(role, text, sender) {
     const p = document.createElement("p");
     p.className = "bubble " + role;
-    p.textContent = text;
+    p.textContent = sender === "team" ? "Team · " + text : text;
     $("messages").append(p);
     $("conversation").scrollTop = $("conversation").scrollHeight;
+  }
+  let historySignature = "", polling = false, historyGeneration = 0;
+  function renderHistory(h) {
+    $("chat-mode").textContent = h.mode === "human"
+      ? "You’re chatting with our team. AI replies are paused. Replies appear here while this chat is open."
+      : "You’re chatting with our AI assistant.";
+    const signature = JSON.stringify(h.messages);
+    if (signature !== historySignature) {
+      const nearBottom = $("conversation").scrollHeight - $("conversation").scrollTop - $("conversation").clientHeight < 100;
+      const scroll = $("conversation").scrollTop;
+      $("messages").replaceChildren();
+      h.messages.forEach(m => bubble(m.role, m.text, m.sender));
+      if (!nearBottom) $("conversation").scrollTop = scroll;
+      historySignature = signature;
+    }
+  }
+  async function refreshHistory() {
+    if (pending || polling || document.hidden) return;
+    polling = true;
+    const generation = historyGeneration;
+    try { const h = await api("history"); if (!pending && generation === historyGeneration) renderHistory(h); }
+    catch { /* Keep the current conversation during temporary network failures. */ }
+    finally { polling = false; }
   }
   function contact(show) {
     if (!visitorName) return;
@@ -82,7 +105,8 @@
     nameEntrySupported ||= Object.hasOwn(h, "visitorName");
     visitorName = h.visitorName || "";
     showWelcome(true);
-    h.messages.forEach((m) => bubble(m.role, m.text));
+    renderHistory(h);
+    setInterval(refreshHistory, 3000);
     if (h.lead) saved(h.lead.reference);
     if (!location.search.includes("automatic=1")) $(visitorName ? "message" : "visitor-name").focus();
   }
@@ -108,15 +132,16 @@
   async function send(text) {
     if (pending || !visitorName) return;
     pending = true;
+    historyGeneration++;
     $("send").disabled = true;
     $("message").disabled = true;
     $("status").textContent = "Thinking…";
     try {
       const r = await api("message", "POST", { message: text, page });
-      bubble("user", text);
-      bubble("assistant", r.reply);
+      try { renderHistory(await api("history")); } catch { /* Polling will recover the saved reply. */ }
+      if (r.paused) bubble("assistant", r.reply);
       $("message").value = "";
-      $("status").textContent = r.handoff
+      $("status").textContent = r.human ? "Message sent to the team." : r.handoff
         ? "You can use “Talk to the team” below."
         : "";
       if (r.paused) contact(true);
@@ -170,8 +195,12 @@
     )
       return;
     try {
+      historyGeneration++;
+      pending = true;
       await api("history", "DELETE");
       $("messages").replaceChildren();
+      historySignature = "";
+      $("chat-mode").textContent = "";
       $("lead-form").reset();
       $("lead-status").textContent = "";
       $("lead-form").querySelector("button[type=submit]").disabled = false;
@@ -185,7 +214,7 @@
       $("visitor-name").focus();
     } catch (e) {
       $("status").textContent = e.message;
-    }
+    } finally { pending = false; }
   };
   load().catch((e) => {
     $("welcome").textContent =
