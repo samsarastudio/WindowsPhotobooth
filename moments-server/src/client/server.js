@@ -9,7 +9,7 @@ import { watermark, embedUrl } from "./media-tools.js";
 import Database from "better-sqlite3";
 import multer from "multer";
 import sharp from "sharp";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -2014,7 +2014,7 @@ export function createClientApp(options = {}) {
         input.pipe(res);
       } else {
         res.attachment(c.slug + ".zip");
-        const zip = archiver("zip", { zlib: { level: 1 } });
+        const zip = new ZipArchive({ zlib: { level: 1 } });
         zip.on("error", () => res.destroy());
         zip.pipe(res);
         req.on("close", () => {

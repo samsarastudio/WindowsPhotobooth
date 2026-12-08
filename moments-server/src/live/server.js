@@ -11,7 +11,7 @@ import Database from 'better-sqlite3';
 import multer from 'multer';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
-import archiver from 'archiver';
+import { ZipArchive } from "archiver";
 import nodemailer from 'nodemailer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -349,7 +349,7 @@ export function createLiveApp(options = {}) {
     requireFeature('downloads');
     const e = owned(req); const photos = db.prepare('SELECT * FROM photos WHERE event=?').all(e.id);
     res.attachment(`${e.slug}.zip`);
-    const zip = archiver('zip', { zlib: { level: 0 } });
+    const zip = new ZipArchive({ zlib: { level: 0 } });
     zip.on('error', () => res.destroy()); res.on('close', () => zip.abort()); zip.pipe(res);
     for (const p of photos) zip.file(path.join(data, 'photos', p.filename), { name: p.filename });
     void zip.finalize();

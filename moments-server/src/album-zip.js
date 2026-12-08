@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import archiver from 'archiver';
+import { ZipArchive } from "archiver";
 import { config } from './config.js';
 import { loadSettings, selectDisplayPhotos } from './db.js';
 
@@ -103,7 +103,7 @@ export function streamAlbumZip(res, opts) {
     });
   }
 
-  const archive = archiver('zip', { zlib: { level: 5 } });
+  const archive = new ZipArchive({ zlib: { level: 5 } });
   archive.on('error', (err) => {
     console.error('[zip] archive error', err);
     if (!res.headersSent) {

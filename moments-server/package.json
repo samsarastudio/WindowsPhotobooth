@@ -32,11 +32,11 @@
     "node": ">=20.9.0"
   },
   "dependencies": {
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "better-sqlite3": "^11.8.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "form-data": "^4.0.0",
     "multer": "^2.2.0",
     "nanoid": "^5.1.0",
@@ -52,8 +52,13 @@
     "@angular/compiler-cli": "19.2.21",
     "@angular/core": "19.2.21",
     "@angular/platform-browser": "19.2.21",
-    "@babel/core": "7.26.9",
-    "esbuild": "0.28.0",
+    "@babel/core": "7.29.17",
+    "esbuild": "0.28.2",
     "typescript": "5.7.3"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "11.0.12"
+    }
   }
 }
