@@ -1,7 +1,7 @@
 export function activityView(db,row){
  let meta={};try{meta=JSON.parse(row.metadata||'{}');}catch{}
  const collectionTitle=db.prepare('SELECT title FROM collections WHERE id=?').get(row.collectionId)?.title||'Removed collection';
- const labels={'album.email':'Album email provided','collection.updated':'Collection settings updated','photo.moved-first':'Photo moved to first position','photo.trashed':'Photo moved to trash','album.created':'Album created','album.saved':'Album updated','album.submitted':'Album submitted for approval','album.approve':'Album approved','album.submit':'Album submitted for approval','album.download':'Album PDF downloaded'};
+ const labels={'album.more-requested':'More album downloads requested','album.more-grant':'Three extra album downloads granted','album.more-decline':'Extra album downloads declined','album.email':'Album email provided','collection.updated':'Collection settings updated','photo.moved-first':'Photo moved to first position','photo.trashed':'Photo moved to trash','album.created':'Album created','album.saved':'Album updated','album.submitted':'Album submitted for approval','album.approve':'Album approved','album.submit':'Album submitted for approval','album.download':'Album PDF downloaded'};
  let label=labels[row.type]||row.type.replaceAll('.',' ').replaceAll('-',' '),summary='',photos=[];
  if(row.type==='download.created'){
   const kind=meta.kind,requested=meta.status!=='served';
