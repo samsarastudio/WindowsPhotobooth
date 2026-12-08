@@ -7,13 +7,6 @@ export function mountGalleryShortcuts(collection, preview) {
   const bar = document.createElement('nav');
   bar.className = 'gallery-shortcuts';
   bar.setAttribute('aria-label', 'Gallery shortcuts');
-  if (collection.settings?.albumsEnabled) {
-    const album = document.createElement('a');
-    album.className = 'gallery-album-ribbon';
-    album.href = '/album-studio/' + encodeURIComponent(collection.slug);
-    album.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/></svg><span>Create an album</span><span aria-hidden="true">↗</span>';
-    bar.append(album);
-  }
   const top = document.createElement('button');
   top.type = 'button';
   top.className = 'gallery-back-top';
