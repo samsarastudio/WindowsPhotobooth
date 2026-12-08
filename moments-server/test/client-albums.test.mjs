@@ -34,8 +34,8 @@ test('Preview preserves photo proportions and uses shared frame geometry',()=>{
  assert.ok(Math.abs((p.w*792)/(p.h*576)-2/3)<1e-9);
  assert.ok(p.x>=box.x&&p.y>=box.y&&p.w<=box.w&&p.h<=box.h);
  const album={size:'landscape',theme:'linen',title:'A <story>',coverId:'a',pages:[]};
- const html=renderPage(album,{photoIds:['a'],layout:'story',fit:'contain',title:'Together'},0,[photo]);
- assert.match(html,/linen.jpg/);assert.match(html,/Together/);assert.match(html,/photo-box/);
+ const html=renderPage(album,{photoIds:['a'],layout:'story',fit:'contain',background:'art',title:'Together'},0,[photo]);
+ assert.match(html,/linen-v2.jpg/);assert.match(html,/Together/);assert.match(html,/photo-box/);
  assert.match(renderPage(album,{},-1,[photo]),/A &lt;story&gt;/);
 });
 
@@ -56,6 +56,10 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  const list=await call(endpoint),owner=list.cookie,ids=list.body.photos.map(p=>p.id);
  const doc={title:'Our memories',subtitle:'A beautiful day',size:'landscape',theme:'botanical',coverId:ids[0],font:'serif',pages:[{id:'p1',layout:'pair',photoIds:ids,title:'Together',body:'The little moments',fit:'contain'}]};
  assert.equal((await call(endpoint,'POST',{document:{...doc,coverId:'outsider'}},owner)).status,400);
+ assert.equal((await call(endpoint,'POST',{document:doc},owner)).status,400);
+ assert.equal((await call(endpoint+'/contact','POST',{email:'bad'},owner)).status,400);
+ assert.equal((await call(endpoint+'/contact','POST',{email:'guest@example.com'},owner)).status,200);
+ assert.equal((await call(endpoint,'GET',null,owner)).body.email,'guest@example.com');
  const created=await call(endpoint,'POST',{document:doc},owner);assert.equal(created.status,201,JSON.stringify(created.body));let a=created.body;const url=endpoint+'/'+a.id;
  assert.equal((await call(url+'/pdf','POST',{email:'test@example.com'},owner)).status,403);
  const other=await call(endpoint);assert.equal(other.body.albums.length,0);
@@ -82,4 +86,15 @@ test('Album layouts remain inside the page without overlaps across all formats a
   assert.equal(boxes.length,count);for(const b of boxes){assert.ok(b.x>=0&&b.y>=0&&b.x+b.w<=1&&b.y+b.h<=1);assert.ok(b.w>0&&b.h>0);}
   for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert.ok(a.x+a.w<=b.x+1e-9||b.x+b.w<=a.x+1e-9||a.y+a.h<=b.y+1e-9||b.y+b.h<=a.y+1e-9);}
  }
+});
+import {frameGeometry,pageAppearance} from '../client-public/album-render.js';
+import {themes,autoPages,sizes} from '../client-public/album-model.js';
+test('Maternity and framed templates retain shared inner photo and frame geometry',()=>{
+ assert.equal(themes.filter(t=>t.category==='Maternity').length,2);assert.equal(themes.filter(t=>t.category==='Framed').length,2);
+ for(const size of Object.keys(sizes))for(const style of ['heritage','mat']){const box={x:.08,y:.1,w:.4,h:.7},g=frameGeometry(box,size,style,'#a88');assert.ok(g.imageBox.x>box.x&&g.imageBox.y>box.y);assert.ok(g.imageBox.x+g.imageBox.w<box.x+box.w);assert.ok(g.imageBox.y+g.imageBox.h<box.y+box.h);assert.ok(g.layers.length>=2);}
+ for(const t of themes){const pages=autoPages(['a','b','c','d'],2,'template',t.id);assert.equal(pages[0].title,'');assert.equal(pageAppearance({theme:t.id},pages[0]).art,t.id+'-v2.jpg');if(t.frame)assert.equal(pages[0].frame,t.frame);}
+});
+test('Every template has generated artwork and portrait covers preserve the complete photo',async()=>{
+ const {coverScene}=await import('../client-public/album-model.js');
+ for(const t of themes){assert.ok(fs.existsSync(new URL('../client-public/album-art/'+t.art,import.meta.url)),t.id+' artwork missing');const album={theme:t.id,coverStyle:t.cover,size:'landscape',subtitle:''},photo={width:600,height:900},scene=coverScene(album,photo);assert.equal(scene.fit,'contain');const pos=imageGeometry(photo,scene.photo,'landscape',scene.fit);assert.ok(pos.x>=scene.photo.x-1e-8&&pos.y>=scene.photo.y-1e-8);assert.ok(pos.x+pos.w<=scene.photo.x+scene.photo.w+1e-8);}
 });

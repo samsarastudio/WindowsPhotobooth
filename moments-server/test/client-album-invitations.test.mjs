@@ -19,6 +19,7 @@ test('Private album invitations scope uploads, templates, sizes, limits and revo
  const doc={theme:'linen',size:'mini',coverId:id,pages:[{id:'p1',layout:'pair',photoIds:[id]}]};
  assert.equal((await call(endpoint,'POST',{document:{...doc,theme:'midnight'}},guest)).status,400);
  assert.equal((await call(endpoint,'POST',{document:{...doc,size:'landscape'}},guest)).status,400);
+ assert.equal((await call(endpoint+'/contact','POST',{email:'invite@example.com'},guest)).status,200);
  const album=(await call(endpoint,'POST',{document:doc},guest)).body,url=endpoint+'/'+album.id;
  assert.equal((await call(url+'/submit','POST',{revision:1},guest)).status,400);
  doc.pages.push({...doc.pages[0],id:'p2'});assert.equal((await call(url,'PUT',{revision:1,document:doc},guest)).status,200);
