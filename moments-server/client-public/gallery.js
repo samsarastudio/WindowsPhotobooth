@@ -934,7 +934,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
     }
   }
   function albumLink(label = false) {
-    return `<a class="${label ? "secondary" : "tool"}" href="/album-studio/${encodeURIComponent(collection.slug)}" aria-label="Create an album" title="Create an album">${label ? "Create an album" : icon("album")}</a>`;
+    return `<a class="${label ? "secondary" : "tool"}" href="/album-studio/${encodeURIComponent(collection.slug)}" aria-label="Create an album" title="Create an album">${label ? "Create an album" : icon("album") + '<span>Create an album</span>'}</a>`;
   }
   function more() {
     openModal(
