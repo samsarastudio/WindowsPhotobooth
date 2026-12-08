@@ -48,6 +48,18 @@ export function registerClientAlbums(app,ctx){
  function album(req,res,c){const r=db.prepare('SELECT * FROM client_albums WHERE id=? AND collectionId=?').get(req.params.id,c.id);if(!r||(!isAdmin(req)&&r.owner!==owner(req,res,c)))throw error(404,'Album not found');return r;}
  function revision(req,r){if(req.body.revision!==r.revision)throw error(409,'This album changed in another window. Reload before saving.');}
  app.get('/album-studio/:slug',wrap((req,res)=>{const c=access(req);res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex'});res.sendFile(path.join(root,'client-public/album-studio.html'));}));
+ app.post('/api/albums/:slug/popup-activity',wrap((req,res)=>{
+  const c=access(req);if(!c.settings.albumsEnabled)throw error(403,'Album making is not enabled');rate(req,'album.popup',120);
+  const {id,action}=req.body;
+  if(!/^[a-f0-9-]{36}$/i.test(id||'')||!['opened','closed','browse','create'].includes(action))throw error(400,'Invalid popup activity');
+  const choose=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
+  const meta={source:choose(req.body.source,['automatic','preview'],'automatic'),device:choose(req.body.device,['Mobile','Tablet','Desktop'],'Unknown'),browser:choose(req.body.browser,['Chrome','Safari','Edge','Firefox','Other'],'Other'),platform:choose(req.body.platform,['iOS / iPadOS','Android','Windows','macOS','Linux','Other'],'Other'),seconds:Math.max(0,Math.min(3600,Number(req.body.seconds)||0)),viewer:isAdmin(req)?'Studio':'Guest'};
+  const token=req.cookies.mc_album_owner,hash=/^[a-f0-9]{64}$/.test(token||'')?crypto.createHash('sha256').update(token).digest('hex'):'';
+  const email=hash?db.prepare('SELECT email FROM client_album_contacts WHERE collectionId=? AND owner=?').get(c.id,hash)?.email||'':'';
+  const types=action==='opened'?['album.popup.opened']:['album.popup.closed','album.popup.browse','album.popup.create'];
+  db.transaction(()=>{const exists=db.prepare('SELECT 1 FROM activity WHERE collectionId=? AND detail=? AND type IN ('+types.map(()=>'?').join(',')+')').get(c.id,id,...types);if(!exists)audit(c.id,'album.popup.'+action,email,id,meta);})();
+  res.json({ok:true});
+ }));
  app.post('/api/albums/:slug/contact',wrap((req,res)=>{const c=access(req);rate(req,'album.contact',20);const email=text(req.body.email,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw error(400,'Enter a valid email address');const o=owner(req,res,c);db.prepare('INSERT INTO client_album_contacts(collectionId,owner,email,updatedAt) VALUES(?,?,?,?) ON CONFLICT(collectionId,owner) DO UPDATE SET email=excluded.email,updatedAt=excluded.updatedAt').run(c.id,o,email,Date.now());audit(c.id,'album.email',email,'');res.json({email});}));
  app.get('/api/albums/:slug',wrap((req,res)=>{const c=access(req),o=owner(req,res,c);res.json({...allowanceInfo(req,res,c),email:db.prepare('SELECT email FROM client_album_contacts WHERE collectionId=? AND owner=?').get(c.id,o)?.email||'',collection:{id:c.id,title:c.title,slug:c.slug,enabled:!!c.settings.albumsEnabled,standalone:!!c.settings.albumStandalone,product:c.settings.albumProduct||'custom',policy:albumPolicy(c.settings)},admin:isAdmin(req),photos:photos(c).map(photoOut),albums:db.prepare(`SELECT * FROM client_albums WHERE collectionId=? ${isAdmin(req)?'':'AND owner=?'} ORDER BY updatedAt DESC`).all(...(isAdmin(req)?[c.id]:[c.id,o])).map(output)});}));
  app.post('/api/albums/:slug/enable',wrap((req,res)=>{const c=access(req);if(!isAdmin(req))throw error(403,'Administrator access required');c.settings.albumsEnabled=!!req.body.enabled;db.prepare('UPDATE collections SET settings=? WHERE id=?').run(JSON.stringify(c.settings),c.id);audit(c.id,'album.enabled','',String(c.settings.albumsEnabled));res.json({ok:true});}));

@@ -1,3 +1,4 @@
+import { popupActivity } from './album-intro-activity.js';
 export function albumIntroEligible(collection, preview, search = '') {
   const params = new URLSearchParams(search);
   return !!collection?.settings?.albumsEnabled && !preview && (!collection.preview || params.get('album-intro') === '1') && !params.has('photo');
@@ -20,11 +21,14 @@ export function scheduleAlbumIntro(collection, preview) {
     dialog.setAttribute('aria-labelledby', 'album-intro-title');
     dialog.innerHTML = `<button class="album-intro-close" aria-label="Close album introduction" autofocus>×</button><div class="album-intro-art"><img src="/client-assets/assets/album-introduction.webp" width="960" height="960" alt="An album spread filled with family and portrait photographs"><span>YOUR PHOTOS. YOUR STORY.</span></div><div class="album-intro-copy"><p class="album-intro-eyebrow">A little extra, just for you</p><h2 id="album-intro-title">Your moments. <br>Our little thank-you.</h2><p>Thank you for letting us be part of your story. We’ve added something special to your gallery: a beautiful album you can make your own.</p><ol><li><b>01</b> Choose your favourite photos</li><li><b>02</b> Pick a style & arrange your pages</li><li><b>03</b> Make something worth keeping</li></ol><a class="album-intro-start">Create your album <span aria-hidden="true">↗</span></a><button class="album-intro-later">Keep browsing photos</button><small>Explore the designs and download options in Album Studio.</small></div>`;
     dialog.querySelector('a').href = '/album-studio/' + encodeURIComponent(collection.slug);
-    dialog.querySelectorAll('button').forEach(button => button.onclick = () => dialog.close());
-    dialog.addEventListener('close', () => { dialog.remove(); if (prior?.isConnected) prior.focus({preventScroll:true}); });
+    const track = popupActivity(collection, force);
+    dialog.querySelector('a').onclick = () => track('create');
+    dialog.querySelectorAll('button').forEach((button,index) => button.onclick = () => { track(index === 0 ? 'closed' : 'browse'); dialog.close(); });
+    dialog.addEventListener('close', () => { track('closed'); dialog.remove(); if (prior?.isConnected) prior.focus({preventScroll:true}); });
     dialog.addEventListener('click', event => { if(event.target === dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();} });
     document.body.append(dialog);
     dialog.showModal();
+    track('opened');
   };
   timer = setTimeout(attempt, force ? 200 : 2500);
   return () => { clearTimeout(timer); shown.delete(key); };

@@ -1,0 +1,30 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import crypto from 'node:crypto';
+import {createClientApp} from '../src/client/server.js';
+test('Popup activity is scoped, deduplicated, sanitized and shown with useful details',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'popup-activity-')),client=createClientApp({dataDir:dir,adminPassword:'popup-test-password',sessionSecret:'popup-test-secret-at-least-32-characters',baseUrl:'http://127.0.0.1',secureCookies:false});const server=client.app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
+ t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));client.close();fs.rmSync(dir,{recursive:true,force:true});});
+ async function call(url,method='GET',body,cookie=''){const r=await fetch(base+url,{method,headers:{cookie,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return{status:r.status,cookie:r.headers.get('set-cookie')?.split(';')[0],body:await r.json()};}
+ const admin=(await call('/api/admin/login','POST',{password:'popup-test-password'})).cookie,c=(await call('/api/admin/collections','POST',{title:'Popup collection'},admin)).body,ep='/api/albums/'+c.slug;
+ const event={id:crypto.randomUUID(),action:'opened',source:'automatic',device:'Mobile',platform:'iOS / iPadOS',browser:'Safari',seconds:0,email:'spoof@example.com'};
+ await call('/api/admin/collections/'+c.id,'PATCH',{status:'published'},admin);
+ assert.equal((await call(ep+'/popup-activity','POST',event)).status,403);
+ await call(ep+'/enable','POST',{enabled:true},admin);
+ assert.equal((await call(ep+'/popup-activity','POST',event)).status,200);
+ await call(ep+'/popup-activity','POST',event);
+ await call(ep+'/popup-activity','POST',{...event,action:'browse',seconds:12});
+ await call(ep+'/popup-activity','POST',{...event,action:'closed',seconds:13});
+ const rows=(await call('/api/admin/activity?collectionId='+c.id,'GET',null,admin)).body.filter(r=>r.type.startsWith('album.popup.'));
+ assert.equal(rows.length,2);const opened=rows.find(r=>r.type.endsWith('opened')),browse=rows.find(r=>r.type.endsWith('browse'));
+ assert.equal(opened.label,'Album popup opened');assert.equal(opened.email,'');assert.equal(opened.visitorLabel,'Anonymous guest');assert.equal(opened.collectionTitle,c.title);assert.match(opened.summary,/Mobile.*iOS.*Safari/);assert.match(browse.summary,/After 12s/);assert.equal(opened.detail,undefined);assert.equal(opened.metadata,undefined);
+ const owner=(await call(ep)).cookie;await call(ep+'/contact','POST',{email:'known@example.com'},owner);
+ await call(ep+'/popup-activity','POST',{...event,id:crypto.randomUUID()},owner);
+ await call(ep+'/popup-activity','POST',{...event,id:crypto.randomUUID(),source:'preview'},admin);
+ let all=(await call('/api/admin/activity?collectionId='+c.id,'GET',null,admin)).body;
+ assert.ok(all.some(r=>r.type==='album.popup.opened'&&r.email==='known@example.com'));assert.ok(all.some(r=>r.summary.includes('Preview link · Studio visit')));
+ assert.equal((await call(ep+'/popup-activity','POST',{...event,id:'bad'})).status,400);
+ assert.equal((await call(ep+'/popup-activity','POST',{...event,action:'fake'})).status,400);
+ await call('/api/admin/collections/'+c.id,'PATCH',{status:'draft'},admin);
+ assert.notEqual((await call(ep+'/popup-activity','POST',{...event,id:crypto.randomUUID()})).status,200);
+ await call('/api/admin/activity?collectionId='+c.id,'DELETE',null,admin);
+ assert.equal((await call('/api/admin/activity?collectionId='+c.id,'GET',null,admin)).body.length,0);
+});
