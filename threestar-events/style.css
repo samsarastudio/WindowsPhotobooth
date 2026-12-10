@@ -87,3 +87,17 @@ html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 .honey{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.consent{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.6}.consent input{width:auto;margin-top:5px}.consent a{text-decoration:underline}.footer-contact,.footer-legal{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}button:disabled{opacity:.55;cursor:wait}
 
 .brochure-download{display:block;margin-top:18px;font-size:13px}
+
+
+/* Decision information stays close to the offer; optional form fields stay available. */
+.hero-copy .hero-assurance {font-size:12px;line-height:1.7;max-width:450px;margin:16px 0 0;color:#f4eee5}
+.planning-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;border-bottom:1px solid #ded5ca;padding-top:45px;padding-bottom:45px}
+.planning-strip h2 {font-size:32px;letter-spacing:-.5px;line-height:1.2}
+.planning-strip .eyebrow {margin-bottom:14px}
+.planning-strip p:not(.eyebrow) {font-size:14px;line-height:1.8}
+.enquiry-details {border-block:1px solid #cfc4b7;padding:18px 0;margin:6px 0 22px}
+.enquiry-details summary {font:500 15px/1.5 Arial,sans-serif;cursor:pointer}
+.enquiry-details summary::after {content:none}
+.enquiry-details>p {font-size:13px;line-height:1.7;margin:16px 0}
+.enquiry-details label {margin-top:16px}
+@media(max-width:700px){.planning-strip{grid-template-columns:1fr;gap:28px}.planning-strip h2{font-size:29px}.hero-copy .hero-assurance{font-size:11px;margin-top:14px}}

@@ -93,6 +93,12 @@ module.exports = async function assistantProxy(
       "referrer-policy",
     ])
       if (response.headers.has(h)) headers[h] = response.headers.get(h);
+    if (!admin && endpoint === "/config" && response.ok) {
+      const config = await response.json();
+      headers["content-type"] = "application/json";
+      res.writeHead(response.status, headers);
+      return res.end(JSON.stringify({ ...config, autoOpen: false }));
+    }
     res.writeHead(response.status, headers);
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch {

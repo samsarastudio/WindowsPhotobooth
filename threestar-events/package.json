@@ -2,6 +2,6 @@
   "name": "threestar-events", "version": "1.0.0", "private": true,
   "description": "Threestar Events website, publishing studio and enquiry management",
   "engines": { "node": ">=22" },
-  "scripts": { "start": "node server.cjs", "test": "node --test server.test.cjs", "admin": "node manage.cjs" },
+  "scripts": { "start": "node server.cjs", "test": "node --test server.test.cjs assistant-entry.test.cjs", "admin": "node manage.cjs" },
   "dependencies": { "nodemailer": "10.6.3" }
 }
