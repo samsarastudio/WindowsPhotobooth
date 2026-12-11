@@ -61,12 +61,23 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  assert.equal((await call(endpoint+'/contact','POST',{email:'guest@example.com'},owner)).status,200);
  assert.equal((await call(endpoint,'GET',null,owner)).body.email,'guest@example.com');
  const created=await call(endpoint,'POST',{document:doc},owner);assert.equal(created.status,201,JSON.stringify(created.body));let a=created.body;const url=endpoint+'/'+a.id;
+ // Simulate upgrading a database that already has a draft but no collaboration table.
+ const savedDraft=client.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id);
+ client.db.exec('DROP TABLE client_album_notes');
+ const upgraded=createClientApp({dataDir:data,adminPassword:'album-test-password',sessionSecret:'album-test-secret-at-least-32-characters',baseUrl:'http://127.0.0.1',secureCookies:false});
+ try{assert.deepEqual(upgraded.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id),savedDraft);}finally{upgraded.close();}
+ // Constructing and saving a new gallery-order album must not rewrite the old draft.
+ const {galleryPages}=await import('../client-public/album-model.js');
+ const newAlbum=await call(endpoint,'POST',{document:{...doc,pages:galleryPages([...ids].reverse(),{minPages:1,maxPages:24},doc.theme)}},owner);
+ assert.equal(newAlbum.status,201);
+ assert.deepEqual(client.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id),savedDraft);
  assert.equal((await call(url+'/pdf','POST',{email:'test@example.com'},owner)).status,403);
  const adminDrafts=(await call(endpoint,'GET',null,admin)).body.albums;
- assert.equal(adminDrafts[0].clientEmail,'guest@example.com');assert.equal(adminDrafts[0].status,'draft');
+ assert.equal(adminDrafts.find(d=>d.id===a.id).clientEmail,'guest@example.com');assert.equal(adminDrafts.find(d=>d.id===a.id).status,'draft');
  assert.equal((await call(url,'GET',null,owner)).body.clientEmail,undefined);
  assert.equal((await call(url+'/notes','POST',{message:'Please help with the cover'},owner)).status,201);
  assert.equal((await call(url+'/notes','POST',{message:'Happy to help'},admin)).body.author,'Studio');
+ assert.deepEqual(client.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id),savedDraft);
  const notes=(await call(url+'/notes','GET',null,owner)).body;
  assert.equal(notes.length,2);assert.equal(notes[0].revision,1);
  const other=await call(endpoint);assert.equal(other.body.albums.length,0);
@@ -78,6 +89,9 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  assert.equal((await call(url+'/approve','POST',{revision:1},admin)).status,409);
  assert.equal((await call(url+'/submit','POST',{revision:1},owner)).status,200);
  assert.equal((await call(url+'/approve','POST',{revision:1},admin)).status,200);
+ const approvedBefore=client.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id);
+ await call(url,'GET',null,admin);await call(url+'/notes','POST',{message:'Reviewed without editing'},admin);
+ assert.deepEqual(client.db.prepare('SELECT * FROM client_albums WHERE id=?').get(a.id),approvedBefore);
  const pdf=await call(url+'/pdf','POST',{email:'test@example.com'},owner);assert.equal(pdf.status,200,JSON.stringify(pdf.body));assert.equal(pdf.body.subarray(0,5).toString(),'%PDF-');
  a=(await call(url,'PUT',{revision:1,document:{...doc,title:'Edited'}},owner)).body;assert.equal(a.status,'draft');assert.equal(a.revision,2);
  assert.equal((await call(url+'/pdf','POST',{email:'test@example.com'},owner)).status,403);
@@ -92,7 +106,7 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  assert.equal(edited.status,200);assert.equal(edited.body.revision,3);
  assert.equal((await call(url,'GET',null,owner)).body.document.title,'Studio collaboration');
  assert.equal((await call(url,'PUT',{revision:2,document:doc},owner)).status,409);
- assert.equal((await call(url+'/notes','GET',null,owner)).body.length,2);
+ assert.equal((await call(url+'/notes','GET',null,owner)).body.length,3);
  await call(endpoint+'/enable','POST',{enabled:false},admin);assert.equal((await call(endpoint,'GET',null,owner)).status,403);
 });
 test('Album layouts remain inside the page without overlaps across all formats and counts',()=>{
