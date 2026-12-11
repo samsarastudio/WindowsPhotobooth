@@ -83,3 +83,12 @@ Guests can request more when exhausted. Album Studio lists pending requests for 
 ## Album popup activity
 
 Activity records each actual popup opening (once per page load) and one outcome: close/Escape/outside dismissal, keep browsing, or choosing Create an album. Details include automatic versus preview entry, guest versus studio visit, coarse device layout, operating-system family, browser family and elapsed seconds for the outcome. Collection and server timestamp use the existing Activity table. No IP, full user-agent, persistent analytics identifier or email prompt is added. A previously saved album contact email is used when available; otherwise the visitor is anonymous. Email supplied in an event body is ignored. Duplicate events are discarded, tracking failures never block browsing, and the existing collection filter/clear controls include these events. Closing the browser without interacting may leave only an opening record.
+
+
+## Client draft collaboration
+
+Open a collection → Album studio → Client drafts & albums. Saved drafts appear above the templates for administrators, including contact email where available, last update, status and revision. Submission is not required to help edit a draft.
+
+Open & collaborate loads the latest saved document. Both the owning client and authenticated studio admin can edit it. Notes & collaboration provides a private shared thread labelled Client/Studio with timestamp and revision. Notes remain when the draft is edited; notes do not approve a PDF. Load latest draft explicitly refreshes the saved document and asks before discarding local unsaved changes. Saves retain optimistic revision checks and invalidate approval. This is collaboration through saved drafts, not simultaneous live editing; clients must save changes for the studio to see them. Guest owner-cookie isolation remains unchanged.
+
+Validation: client album API tests cover pre-submission admin visibility, contact privacy, owner/admin notes, unrelated guest denial, shared admin edits and stale-save rejection. Existing gallery tests pass. Local desktop and 390px mobile browser checks verified draft entry and note posting. No production albums were modified.

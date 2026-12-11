@@ -62,8 +62,18 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  assert.equal((await call(endpoint,'GET',null,owner)).body.email,'guest@example.com');
  const created=await call(endpoint,'POST',{document:doc},owner);assert.equal(created.status,201,JSON.stringify(created.body));let a=created.body;const url=endpoint+'/'+a.id;
  assert.equal((await call(url+'/pdf','POST',{email:'test@example.com'},owner)).status,403);
+ const adminDrafts=(await call(endpoint,'GET',null,admin)).body.albums;
+ assert.equal(adminDrafts[0].clientEmail,'guest@example.com');assert.equal(adminDrafts[0].status,'draft');
+ assert.equal((await call(url,'GET',null,owner)).body.clientEmail,undefined);
+ assert.equal((await call(url+'/notes','POST',{message:'Please help with the cover'},owner)).status,201);
+ assert.equal((await call(url+'/notes','POST',{message:'Happy to help'},admin)).body.author,'Studio');
+ const notes=(await call(url+'/notes','GET',null,owner)).body;
+ assert.equal(notes.length,2);assert.equal(notes[0].revision,1);
  const other=await call(endpoint);assert.equal(other.body.albums.length,0);
  assert.equal((await call(url,'PUT',{revision:1,document:doc},other.cookie)).status,404);
+ assert.equal((await call(url,'GET',null,other.cookie)).status,404);
+ assert.equal((await call(url+'/notes','GET',null,other.cookie)).status,404);
+ assert.equal((await call(url+'/notes','POST',{message:'Intruder'},other.cookie)).status,404);
  assert.equal((await call(url+'/approve','POST',{revision:1},owner)).status,403);
  assert.equal((await call(url+'/approve','POST',{revision:1},admin)).status,409);
  assert.equal((await call(url+'/submit','POST',{revision:1},owner)).status,200);
@@ -78,6 +88,11 @@ test('Album revisions, ownership, approval and live photo visibility gate PDF do
  await call('/api/admin/photos/'+ids[0],'PATCH',{private:false},admin);
  await call(url+'/revoke','POST',{revision:2},admin);
  assert.equal((await call(url+'/pdf','POST',{email:'test@example.com'},owner)).status,403);
+ const edited=await call(url,'PUT',{revision:2,document:{...doc,title:'Studio collaboration'}},admin);
+ assert.equal(edited.status,200);assert.equal(edited.body.revision,3);
+ assert.equal((await call(url,'GET',null,owner)).body.document.title,'Studio collaboration');
+ assert.equal((await call(url,'PUT',{revision:2,document:doc},owner)).status,409);
+ assert.equal((await call(url+'/notes','GET',null,owner)).body.length,2);
  await call(endpoint+'/enable','POST',{enabled:false},admin);assert.equal((await call(endpoint,'GET',null,owner)).status,403);
 });
 test('Album layouts remain inside the page without overlaps across all formats and counts',()=>{
