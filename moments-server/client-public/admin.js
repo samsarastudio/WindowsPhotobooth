@@ -174,6 +174,14 @@ async function navigate(view) {
     await renderMarketing();
   }
 }
+function storageBytes(n){if(!n)return '0 B';const units=['B','KB','MB','GB','TB'],i=Math.min(4,Math.floor(Math.log(n)/Math.log(1024)));return (n/1024**i).toLocaleString(undefined,{maximumFractionDigits:i?2:0})+' '+units[i];}
+function storageCard(){return `<button class="storage-summary" data-storage-open aria-haspopup="dialog"><span class="storage-icon" aria-hidden="true">▤</span><span><small>GALLERY STORAGE</small><strong id="storage-total">${state.storage?storageBytes(state.storage.totalBytes):'Calculating…'}</strong><span id="storage-count">${state.storage?state.storage.galleries.length+' galleries · ':''}Originals & previews</span></span><span class="storage-link">View breakdown ↗</span></button>`;}
+async function refreshStorage(){try{state.storage=await api('/storage');const total=$('#storage-total'),count=$('#storage-count');if(total)total.textContent=storageBytes(state.storage.totalBytes);if(count)count.textContent=state.storage.galleries.length+' galleries · Originals & previews';}catch(e){const total=$('#storage-total');if(total)total.textContent='Click to retry';}}
+async function showStorage(){
+ const usage=await api('/storage');state.storage=usage;
+ modal('Gallery storage',`<div class="storage-detail-total">${storageBytes(usage.totalBytes)}<small>Total stored media · checked ${esc(new Date(usage.checkedAt).toLocaleTimeString())}</small></div><p class="hint">Includes uploaded originals, preserved source files, previews and recoverable trash. Updates within 30 seconds. Excludes temporary downloads, site assets and the database.</p>${usage.sharedBytes?'<p class="hint">Copied galleries may share files. Each gallery shows its referenced size; the total counts shared files only once.</p>':''}<div class="storage-rows">${usage.galleries.map(g=>`<div class="storage-row"><div><strong>${esc(g.title)}</strong><small>${g.photoCount} photos${g.trashCount?' · '+g.trashCount+' in photo trash':''}${g.deletedAt?' · Collection in trash':''}</small><div class="storage-meter" aria-hidden="true"><span style="width:${usage.totalBytes?Math.min(100,g.bytes/usage.totalBytes*100):0}%"></span></div></div><b>${storageBytes(g.bytes)}</b></div>`).join('')||'<p>No galleries yet.</p>'}</div>${usage.unassignedBytes?`<p class="hint">Other retained media awaiting cleanup: ${storageBytes(usage.unassignedBytes)}</p>`:''}`);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-storage-open]'))showStorage().catch(error);});
 function renderCollections() {
   let collections = state.collections.filter((c) =>
     state.view === "trash"
@@ -203,7 +211,7 @@ function renderCollections() {
         ? "Starred collections"
         : "Your collections";
   shell(
-    `<div class="heading"><div><div class="eyebrow">Thoughtfully organized</div><h1>${title}</h1><p class="muted">${state.view === "trash" ? "Restore a collection to bring it back to your studio." : "A home for every story. Ready when your clients are."}</p></div><div class="actions"><button data-action="nav-presets">Presets</button><button data-action="bulk-import">Import CSV</button><button data-action="folder-import">Upload folders</button><button data-action="bulk-share">Bulk delivery</button><button class="primary" data-action="new-collection">＋ New collection</button></div></div>${state.view === "trash" ? '<button data-action="photo-trash">Trashed photos</button>' : ""}<div class="toolbar"><input type="search" id="collection-search" placeholder="Search collections or tags" aria-label="Search collections" value="${esc(state.search)}"><select id="status-filter" aria-label="Filter status">${["all", "draft", "published", "hidden", "pre-release"].map((v) => `<option ${v === state.status ? "selected" : ""}>${v}</option>`).join("")}</select><select id="sort-filter" aria-label="Sort collections">${[
+    `<div class="heading"><div><div class="eyebrow">Thoughtfully organized</div><h1>${title}</h1><p class="muted">${state.view === "trash" ? "Restore a collection to bring it back to your studio." : "A home for every story. Ready when your clients are."}</p></div><div class="actions"><button data-action="nav-presets">Presets</button><button data-action="bulk-import">Import CSV</button><button data-action="folder-import">Upload folders</button><button data-action="bulk-share">Bulk delivery</button><button class="primary" data-action="new-collection">＋ New collection</button></div></div>${state.view === "collections" ? storageCard() : ""}${state.view === "trash" ? '<button data-action="photo-trash">Trashed photos</button>' : ""}<div class="toolbar"><input type="search" id="collection-search" placeholder="Search collections or tags" aria-label="Search collections" value="${esc(state.search)}"><select id="status-filter" aria-label="Filter status">${["all", "draft", "published", "hidden", "pre-release"].map((v) => `<option ${v === state.status ? "selected" : ""}>${v}</option>`).join("")}</select><select id="sort-filter" aria-label="Sort collections">${[
       ["newest", "Newest first"],
       ["event", "Event date"],
       ["name", "Name A–Z"],
@@ -217,6 +225,7 @@ function renderCollections() {
       )}</select><button class="icon" data-action="list-toggle" aria-label="Toggle list view">${state.list ? "▦" : "☷"}</button></div><div class="${state.list ? "list-mode" : ""}">${collections.length ? `<div class="cards">${collections.map(collectionCard).join("")}</div>` : empty("Room for a new story", state.view === "trash" ? "No collections in the trash." : "Create a collection, upload your photographs and make it your own.", state.view === "collections" ? '<button class="primary" data-action="new-collection">Create your first collection</button>' : "")}</div>`,
     "Collections",
   );
+  if(state.view === "collections")refreshStorage();
 }
 function collectionCard(c) {
   const cover =

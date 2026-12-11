@@ -1,4 +1,5 @@
 import { registerServicePolicies } from "../service-policies.js";
+import {registerStorageUsage} from './storage-usage.js';
 import {activityView} from './activity-view.js';
 import { invitationAccess } from './album-invitations.js';
 import { registerClientAlbums } from "./albums.js";
@@ -531,6 +532,7 @@ export function createClientApp(options = {}) {
     res.json({ ok: true, emailEnabled: !!mailer, baseUrl: base }),
   );
   app.use("/api/admin", admin);
+  registerStorageUsage(app,{db,data});
   registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate,base});
   app.get("/api/admin/collections", (req, res) =>
     res.json(
