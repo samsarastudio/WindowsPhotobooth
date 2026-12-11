@@ -113,3 +113,16 @@ test('Every template has generated artwork and portrait covers preserve the comp
  const {coverScene}=await import('../client-public/album-model.js');
  for(const t of themes){assert.ok(fs.existsSync(new URL('../client-public/album-art/'+t.art,import.meta.url)),t.id+' artwork missing');const album={theme:t.id,coverStyle:t.cover,size:'landscape',subtitle:''},photo={width:600,height:900},scene=coverScene(album,photo);assert.equal(scene.fit,'contain');const pos=imageGeometry(photo,scene.photo,'landscape',scene.fit);assert.ok(pos.x>=scene.photo.x-1e-8&&pos.y>=scene.photo.y-1e-8);assert.ok(pos.x+pos.w<=scene.photo.x+scene.photo.w+1e-8);}
 });
+
+
+test('Gallery-order starting albums preserve sequence and respect studio limits',async()=>{
+ const {galleryPages}=await import('../client-public/album-model.js');
+ const ids=Array.from({length:450},(_,i)=>'gallery-'+i);
+ for(const [minPages,maxPages,total] of [[1,24,40],[12,12,48],[1,24,450],[1,60,450],[10,24,4]]){
+  const pages=galleryPages(ids.slice(0,total),{minPages,maxPages},'linen');
+  assert.deepEqual(pages.flatMap(p=>p.photoIds),ids.slice(0,Math.min(total,400,maxPages*9)));
+  assert.ok(pages.length<=maxPages);assert.ok(pages.length>=Math.min(minPages,total));
+  assert.ok(pages.every(p=>p.photoIds.length>=1&&p.photoIds.length<=9));
+ }
+ assert.deepEqual(galleryPages([],{minPages:1,maxPages:24}),[]);
+});

@@ -92,3 +92,10 @@ Open a collection → Album studio → Client drafts & albums. Saved drafts appe
 Open & collaborate loads the latest saved document. Both the owning client and authenticated studio admin can edit it. Notes & collaboration provides a private shared thread labelled Client/Studio with timestamp and revision. Notes remain when the draft is edited; notes do not approve a PDF. Load latest draft explicitly refreshes the saved document and asks before discarding local unsaved changes. Saves retain optimistic revision checks and invalidate approval. This is collaboration through saved drafts, not simultaneous live editing; clients must save changes for the studio to see them. Guest owner-cookie isolation remains unchanged.
 
 Validation: client album API tests cover pre-submission admin visibility, contact privacy, owner/admin notes, unrelated guest denial, shared admin edits and stale-save rejection. Existing gallery tests pass. Local desktop and 390px mobile browser checks verified draft entry and note posting. No production albums were modified.
+
+
+## Gallery order as the default starting point
+
+Template selection defaults to Start with gallery order. The new draft uses the eligible gallery photos in their saved collection order rather than limiting creation to 12 template sample photos. It fills pages within the configured page range, at most nine photos per page and 400 placements. The template dialog explicitly shows the included and available photo counts; remaining photos stay available in the picker. Uncheck the option to start from sample pages instead. Gallery order is a starting snapshot, not an automatic sync that overwrites later client edits.
+
+Clients may edit, remove and reorder pages/photos as before. Use gallery order in the editor can restore the current album placements to the latest gallery sequence after confirmation, without changing gallery ordering, page layouts or text; Undo is available. The picker defaults to Client gallery order. Tests cover sequence preservation, fixed page counts, sparse collections and oversized galleries. Local browser testing verified the checked default, creation and editor controls.

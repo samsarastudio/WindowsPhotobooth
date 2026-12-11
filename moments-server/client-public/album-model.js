@@ -73,3 +73,19 @@ export function autoPages(ids,count=4,layout='mosaic',theme='minimal'){
  const pages=[],t=themeFor(theme);for(let i=0;i<ids.length;i+=count){const n=pages.length;pages.push({id:crypto.randomUUID(),photoIds:ids.slice(i,i+count),layout:layout==='template'?t.sequence[n%t.sequence.length]:layout,title:'',body:'',fit:(layout==='template'?t.sequence[n%t.sequence.length]:layout)==='fullbleed'||(layout==='template'?t.sequence[n%t.sequence.length]:layout)==='immersive'?'cover':'contain',background:'art',frame:t.frame||'none',decoration:'none',adjustments:[]});}return pages;
 }
 export function suggestedText(theme,index){const t=themeFor(theme);const chapters={Wedding:['The beginning','Our people','A day to remember','Always, together'],Travel:['The journey begins','Out exploring','The little discoveries','Until next time'],Baby:['Hello, little one','The first days','Growing together','So very loved'],Sports:['The team','The moments that mattered','Together we rise','Our season in pictures'],'Year in review':['A fresh beginning','Days in the sun','The changing seasons','A year to remember']};return(chapters[t.category]||['The people we love','Little moments','The best of days','More to come'])[index%4];}
+
+// Start from the gallery sequence without changing it or duplicating photographs.
+export function galleryPages(ids,policy,theme='minimal'){
+ const chosen=ids.slice(0,Math.min(400,policy.maxPages*9));
+ if(!chosen.length)return [];
+ const pageCount=Math.min(chosen.length,policy.maxPages,Math.max(policy.minPages,Math.ceil(chosen.length/3)));
+ const pages=[];let offset=0;
+ for(let i=0;i<pageCount;i++){
+  const count=Math.ceil((chosen.length-offset)/(pageCount-i));
+  const p=autoPages(chosen.slice(offset,offset+count),count,'template',theme)[0];
+  p.layout=themeFor(theme).sequence[i%themeFor(theme).sequence.length];
+  p.fit=['fullbleed','immersive'].includes(p.layout)?'cover':'contain';
+  pages.push(p);offset+=count;
+ }
+ return pages;
+}
