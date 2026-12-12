@@ -285,33 +285,83 @@ function photosPage() {
 function photoCard(p) {
   return `<article class="photo-card" ${state.collection ? `draggable="false" data-order-id="${esc(p.id)}"` : ""}>${state.collection ? `<label class="photo-select"><input type="checkbox" data-select-photo="${esc(p.id)}" ${orderSelection.has(p.id) ? "checked" : ""} aria-label="Select ${esc(p.filename)}"></label><button class="place-before" data-action="order-before" data-id="${esc(p.id)}">Place before</button>` : ""}${p.type === "embed" ? `<div class="cover-empty" style="height:170px;font-size:30px">▷</div>` : p.type === "video" ? `<video src="${safeUrl(p.url)}" preload="metadata"></video>` : `<img draggable="false" src="${safeUrl(p.thumbnailUrl || p.url)}" alt="${esc(p.caption || p.filename)}" loading="lazy" decoding="async">`}<button data-action="photo-menu" data-id="${esc(p.id)}" aria-label="Options for ${esc(p.filename)}">···</button>${p.private ? '<span class="photo-flag">Private</span>' : p.starred ? '<span class="photo-flag">★</span>' : ""}<div class="photo-label" title="${esc(p.filename)}">${esc(p.filename)}</div></article>`;
 }
+const photoKey = name => name.trim().slice(0,250).normalize("NFC").toLowerCase();
+function askDuplicate(file, matches, collection) {
+  return new Promise(resolve => {
+    const dialog = document.createElement("dialog");
+    const url = URL.createObjectURL(file);
+    dialog.className = "duplicate-photo";
+    dialog.setAttribute("aria-labelledby","duplicate-title");
+    dialog.innerHTML = `<form method="dialog"><div class="modal-head"><h2 id="duplicate-title">Photo already exists</h2></div>
+      <div class="modal-body"><strong>${esc(file.name)}</strong><p>Replace the saved photo in ${esc(collection.title)} or skip this upload?</p>
+      <div class="duplicate-pair"><figure><img alt="Existing photo"><figcaption>Existing photo</figcaption></figure>
+      <figure><img alt="Incoming photo"><figcaption>New upload</figcaption></figure></div>
+      ${matches.length>1?`<label class="field">Choose the photo to replace<select>${matches.map((p,i)=>`<option value="${i}">${i+1}. ${esc(p.filename)} · ${esc(collection.sets?.find(set=>set.id===p.setId)?.name||'Gallery')}</option>`).join('')}</select></label>`:''}
+      <p class="hint">Replacing changes the photo wherever it appears in this collection, including albums. Its position and captions stay the same.</p>
+      ${matches.length===1?'<label class="switch-row">Apply to remaining duplicates in this upload<input type="checkbox"></label>':''}</div>
+      <div class="modal-foot"><button value="skip" autofocus>Skip</button><button class="primary" value="replace">Replace</button></div></form>`;
+    const [before,after]=dialog.querySelectorAll("img"), select=dialog.querySelector("select");
+    const target=()=>matches[Number(select?.value||0)];
+    const update=()=>{before.src=target().thumbnailUrl;before.alt=target().filename+(target().private?' (private)':'');};
+    if(select)select.onchange=update;
+    update();after.src=url;
+    dialog.onclose=()=>{
+      const replace=dialog.returnValue==="replace";
+      resolve({replace,photo:target(),all:!!dialog.returnValue&&!!dialog.querySelector("input")?.checked});
+      URL.revokeObjectURL(url);dialog.remove();
+    };
+    document.body.append(dialog);dialog.showModal();
+  });
+}
+function batchUploader(collection) {
+  const photos=[...(collection.photos||[])];
+  let decision;
+  return async (file,setId)=>{
+    const image=!file.type.startsWith("video/")&&!/\.(mp4|webm|mov)$/i.test(file.name);
+    const matches=image?photos.filter(p=>p.type==="image"&&photoKey(p.filename)===photoKey(file.name)):[];
+    const fd=new FormData();
+    if(matches.length){
+      const choice=matches.length===1&&decision!==undefined?{replace:decision,photo:matches[0]}:await askDuplicate(file,matches,collection);
+      if(choice.all)decision=choice.replace;
+      if(!choice.replace)return "skipped";
+      fd.append("collectionId",collection.id);
+      fd.append("file",file);
+      const updated=await api("/photos/"+choice.photo.id+"/replace",fd,"POST");
+      photos[photos.indexOf(choice.photo)]=updated;
+      return "replaced";
+    }
+    if(image)fd.append("checkDuplicate","1");
+    if(setId)fd.append("setId",setId);
+    fd.append("files",file);
+    const result=await api("/collections/"+collection.id+"/photos",fd,"POST");
+    photos.push(...result.photos);
+    return "uploaded";
+  };
+}
+let uploading=false;
 async function upload(files) {
   if (!files.length) return;
-  const out = $("#upload-status");
-  out.innerHTML =
-    '<p>Uploading… Keep this window open.</p><div class="progress"><i></i></div>';
-  const c = state.collection;
+  if(uploading)return notify("An upload is already in progress.");
+  uploading=true;
+  const out=$("#upload-status"),id=state.collection.id,setId=state.setId;
+  const counts={uploaded:0,replaced:0,skipped:0};
+  out.innerHTML='<p>Checking photos…</p><div class="progress"><i></i></div>';
   try {
-    for (let i = 0; i < files.length; i++) {
-      const f = new FormData();
-      f.append("files", files[i]);
-      if (state.setId) f.append("setId", state.setId);
-      await api("/collections/" + c.id + "/photos", f, "POST");
-      if (out.isConnected) {
-        out.querySelector("p").textContent =
-          `Uploaded ${i + 1} of ${files.length}`;
-        out.querySelector("i").style.width =
-          ((i + 1) / files.length) * 100 + "%";
+    const send=batchUploader(await api("/collections/"+id));
+    for (let i=0;i<files.length;i++){
+      counts[await send(files[i],setId)]++;
+      if(out.isConnected){
+        out.querySelector("p").textContent=`Processed ${i+1} of ${files.length}`;
+        out.querySelector("i").style.width=((i+1)/files.length)*100+"%";
       }
     }
-    state.collection = await api("/collections/" + c.id);
-    renderCollection();
-    notify(`${files.length} file${files.length === 1 ? "" : "s"} uploaded`);
-  } catch (e) {
-    if (out.isConnected)
-      out.innerHTML = `<p class="error">${esc(e.message)}. Files already uploaded are saved. Refresh before retrying remaining files.</p>`;
+    const updated=await api("/collections/"+id);
+    if(state.collection?.id===id){state.collection=updated;renderCollection();}
+    notify(`${counts.uploaded} uploaded · ${counts.replaced} replaced · ${counts.skipped} skipped`);
+  } catch(e) {
+    if(out.isConnected)out.innerHTML=`<p class="error">${esc(e.message)} Files already uploaded are saved. Refresh before retrying.</p>`;
     else error(e);
-  }
+  } finally {uploading=false;}
 }
 function designChoice(name, value, current, visual, label = value) {
   return `<label class="design-choice"><input type="radio" name="${name}" value="${esc(value)}" ${String(value).toLowerCase() === String(current).toLowerCase() ? "checked" : ""}><span class="choice-art">${visual}</span><span class="choice-label">${esc(label)}</span></label>`;
@@ -1421,7 +1471,7 @@ document.addEventListener("submit", async (e) => {
 });
 document.addEventListener("change", async (e) => {
   try {
-    if (e.target.id === "photo-files") await upload([...e.target.files]);
+    if (e.target.id === "photo-files") {const files=[...e.target.files];e.target.value="";await upload(files);}
     if (e.target.id === "status-filter") {
       state.status = e.target.value;
       renderCollections();
@@ -1840,21 +1890,22 @@ document.addEventListener("change", async (e) => {
     `<button data-action="cancel-folder">Stop after current file</button>`,
   );
   let count = 0,
-    created = 0;
+    created = 0, skipped = 0, replaced = 0;
   try {
     for (const [title, items] of groups) {
       if (state.cancelFolder) break;
       const collection = await api("/collections", { title }, "POST");
       created++;
+      const send=batchUploader(collection);
       for (const file of items) {
         if (state.cancelFolder) break;
-        const fd = new FormData();
-        fd.append("files", file);
-        await api("/collections/" + collection.id + "/photos", fd, "POST");
+        const result=await send(file);
+        if(result==="skipped")skipped++;
+        if(result==="replaced")replaced++;
         count++;
         const progress = $("#folder-progress");
         if (progress)
-          progress.textContent = `${title} · ${count} of ${files.length} files saved`;
+          progress.textContent = `${title} · ${count} of ${files.length} files processed`;
         const bar = $("#folder-progress-bar");
         if (bar) bar.style.width = (count / files.length) * 100 + "%";
       }
@@ -1862,7 +1913,7 @@ document.addEventListener("change", async (e) => {
     $("#dialog").close();
     await navigate("collections");
     notify(
-      `${state.cancelFolder ? "Stopped. " : ""}${count} files saved across ${created} draft collections.`,
+      `${state.cancelFolder ? "Stopped. " : ""}${count-skipped-replaced} uploaded · ${replaced} replaced · ${skipped} skipped across ${created} draft collections.`,
     );
   } catch (err) {
     $("#dialog").close();

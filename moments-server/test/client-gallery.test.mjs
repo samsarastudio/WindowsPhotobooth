@@ -1678,3 +1678,26 @@ test("Hide for edits protects the gallery and publishing reopens the original li
   await f.call(route,"PATCH",{status:"draft"},f.admin);
   assert.doesNotMatch((await f.call(link)).body,/check back soon/);
 });
+
+test("Duplicate checks are collection scoped and replacement keeps the photo identity",async t=>{
+ const f=await fixture(t),a=await f.create({title:"First"}),b=await f.create({title:"Second"});
+ const original=await f.upload(a.id,100,200,"Portrait.JPG");
+ const bytes=await sharp({create:{width:140,height:90,channels:3,background:"#334455"}}).jpeg().toBuffer();
+ async function send(collection,replace=false){
+  const fd=new FormData();
+  fd.append(replace?"collectionId":"checkDuplicate",replace?collection.id:"1");
+  fd.append(replace?"file":"files",new Blob([bytes],{type:"image/jpeg"}),"portrait.jpg");
+  return fetch(f.base+"/api/admin/"+(replace?"photos/"+original.id+"/replace":"collections/"+collection.id+"/photos"),{method:"POST",headers:{cookie:f.admin},body:fd});
+ }
+ assert.equal((await send(a)).status,409);
+ assert.equal((await send(b)).status,201);
+ assert.equal((await send(b,true)).status,409);
+ const read=async()=> (await f.call("/api/admin/collections/"+a.id,"GET",null,f.admin)).body.photos;
+ assert.deepEqual(await read(),[original]);
+ assert.equal((await send(a,true)).status,200);
+ const photos=await read();
+ assert.equal(photos.length,1);
+ assert.equal(photos[0].id,original.id);
+ assert.equal(photos[0].position,original.position);
+ assert.equal(photos[0].width,140);
+});

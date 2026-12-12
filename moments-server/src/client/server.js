@@ -156,7 +156,7 @@ export function createClientApp(options = {}) {
       "Referrer-Policy": "same-origin",
       "X-Frame-Options": "DENY",
       "Content-Security-Policy":
-        "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     });
     if (req.path.startsWith("/api/") || req.path.startsWith("/media/"))
       res.set("Cache-Control", "no-store");
@@ -826,6 +826,15 @@ export function createClientApp(options = {}) {
           const actual = await sharp(
             path.join(data, "originals", storage),
           ).metadata();
+          if (req.body.checkDuplicate === "1") {
+            const key = name => clean(name,250).normalize("NFC").toLowerCase();
+            const incoming = key(file.originalname);
+            if (db.prepare("SELECT filename FROM photos WHERE collectionId=? AND type='image'").all(c.id).some(p=>key(p.filename)===incoming)) {
+              for(const name of ["originals/"+storage,"originals/"+storage+".source","previews/"+storage])
+                fs.rmSync(path.join(data,name),{force:true});
+              throw fail(409,"A photo with this name was just added. Retry to choose Replace or Skip.");
+            }
+          }
           db.prepare(
             "INSERT INTO photos(id,collectionId,setId,filename,storage,width,height,position,createdAt) VALUES(?,?,?,?,?,?,?,?,?)",
           ).run(
@@ -1052,6 +1061,9 @@ export function createClientApp(options = {}) {
         .get(req.params.id);
       if (!p || !req.file) throw fail(400, "Choose a photo to replace");
       try {
+        if (req.body.collectionId && (p.collectionId!==req.body.collectionId || collection(p.collectionId).deletedAt ||
+            p.type!=="image" || p.filename.normalize("NFC").toLowerCase()!==clean(req.file.originalname,250).normalize("NFC").toLowerCase()))
+          throw fail(409,"This photo changed. Refresh before replacing it.");
         const storage = uid() + ".jpg";
         const input = await fs.promises.readFile(req.file.path);
         const converted = await sharp(input, { limitInputPixels: 80000000 })
@@ -1074,16 +1086,17 @@ export function createClientApp(options = {}) {
           })
           .jpeg({ quality: 86 })
           .toFile(path.join(data, "previews", storage));
-        db.prepare(
-          "UPDATE photos SET storage=?,filename=?,width=?,height=?,type=? WHERE id=?",
+        const updated = db.prepare(
+          "UPDATE photos SET storage=?,filename=?,width=?,height=?,type=? WHERE id=? AND collectionId=? AND storage=? AND filename=?",
         ).run(
           storage,
           clean(req.file.originalname, 250),
           m.width,
           m.height,
           "image",
-          p.id,
+          p.id,p.collectionId,p.storage,p.filename,
         );
+        if(!updated.changes)throw fail(409,"This photo changed. Refresh before replacing it.");
         audit(p.collectionId, "photo.replaced", "", p.filename);
         res.json(
           photoOut(db.prepare("SELECT * FROM photos WHERE id=?").get(p.id)),
