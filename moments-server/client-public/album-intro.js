@@ -24,6 +24,32 @@ export function scheduleAlbumIntro(collection, preview) {
     const track = popupActivity(collection, force);
     dialog.querySelector('a').onclick = () => track('create');
     dialog.querySelectorAll('button').forEach((button,index) => button.onclick = () => { track(index === 0 ? 'closed' : 'browse'); dialog.close(); });
+    if (!force && collection.readyAlbums?.length) {
+      const copy = dialog.querySelector('.album-intro-copy');
+      copy.innerHTML = `<p class="album-intro-eyebrow">Approved by the studio</p>
+        <h2 id="album-intro-title">${collection.readyAlbums.length===1?'Your approved album is ready.':'Your approved albums are ready.'}</h2>
+        <p>Download your PDF to keep a copy of your story.</p>
+        <div class="ready-books"></div><small>Open these private links in the browser where you created your album.</small>`;
+      for (const book of collection.readyAlbums) {
+        const row = document.createElement('section');
+        row.className = 'ready-book';
+        row.innerHTML = '<strong></strong><a class="album-intro-start">Download PDF <span aria-hidden="true">↓</span></a><div><input readonly aria-label="Private album URL"><button type="button">Copy link</button></div>';
+        row.querySelector('strong').textContent = book.title;
+        const link = row.querySelector('a'), input = row.querySelector('input'), button = row.querySelector('button');
+        link.href = '/album-studio/' + encodeURIComponent(collection.slug) + '#download=' + encodeURIComponent(book.id) + '.' + book.revision;
+        input.value = link.href;
+        button.onclick = async () => {
+          try { await navigator.clipboard.writeText(input.value); button.textContent = 'Copied'; }
+          catch { input.focus(); input.select(); button.textContent = 'Select & copy'; }
+        };
+        copy.querySelector('.ready-books').append(row);
+      }
+      const browse = document.createElement('button');
+      browse.className = 'album-intro-later';
+      browse.textContent = 'Keep browsing photos';
+      browse.onclick = () => { track('browse'); dialog.close(); };
+      copy.append(browse);
+    }
     dialog.addEventListener('close', () => { track('closed'); dialog.remove(); if (prior?.isConnected) prior.focus({preventScroll:true}); });
     dialog.addEventListener('click', event => { if(event.target === dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();} });
     document.body.append(dialog);

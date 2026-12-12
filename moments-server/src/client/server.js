@@ -533,7 +533,7 @@ export function createClientApp(options = {}) {
   );
   app.use("/api/admin", admin);
   registerStorageUsage(app,{db,data});
-  registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate,base});
+  const readyAlbums = registerClientAlbums(app, {db,root,data,collection,guard,session,cookie,photoOut,audit,rate,base});
   app.get("/api/admin/collections", (req, res) =>
     res.json(
       db
@@ -1772,7 +1772,7 @@ export function createClientApp(options = {}) {
           sets: [],
         });
       guard(req, c);
-      res.json(full(c, req, true));
+      res.set("Cache-Control","private, no-store").json({...full(c, req, true),readyAlbums:readyAlbums(req,c)});
     }),
   );
   app.post(

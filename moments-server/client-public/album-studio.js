@@ -99,10 +99,28 @@ document.addEventListener('dragstart',e=>{const p=e.target.closest('[data-page-d
 document.addEventListener('dragover',e=>{if(drag&&e.target.closest('[data-page-drag],[data-photo-drag],[data-canvas-photo]'))e.preventDefault();});
 document.addEventListener('dragend',()=>drag=null);
 document.addEventListener('drop',e=>{if(!drag)return;const d=drag;drag=null;e.preventDefault();try{const target=e.target.closest(d.kind==='page'?'[data-page-drag]':d.kind==='library'?'[data-canvas-photo]':'[data-photo-drag]');if(!target)return;change(()=>{if(d.kind==='page'){const to=+target.dataset.pageDrag;move(doc.pages,d.index,to);page=to;}else if(d.kind==='photo')movePhoto(doc.pages[page],d.index,+target.dataset.photoDrag);else{const leaf=target.closest('[data-leaf]'),p=doc.pages[+leaf.dataset.leaf],i=+target.dataset.canvasPhoto;p.photoIds[i]=d.id;p.adjustments||=[];p.adjustments[i]={};}});}catch(err){notice(err.message);}});
+$('#download').addEventListener('close',()=>{
+ requestedRevision=undefined;
+ $('#download-form h2').textContent='Your album, ready to keep.';
+ $('#download-error').textContent='';
+});
 $('#close-download').onclick=()=>$('#download').close();
-$('#download-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const email=new FormData(e.target).get('email'),r=await fetch(base+'/'+album.id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=doc.title.replace(/[^\w -]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);try{localStorage.setItem('inmoment.album.email',email);}catch{}$('#download').close();data.allowance=(await api(base)).allowance;render();notice('Your album is ready.');}catch(err){notice(err.message);}finally{b.disabled=false;}};
+$('#download-form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const email=new FormData(e.target).get('email'),r=await fetch(base+'/'+album.id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,approvedRevision:requestedRevision})});if(!r.ok)throw Error((await r.json()).error);const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=doc.title.replace(/[^\w -]/g,'')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);try{localStorage.setItem('inmoment.album.email',email);}catch{}$('#download').close();data.allowance=(await api(base)).allowance;render();notice('Your album is ready.');}catch(err){$('#download-error').textContent=err.message;}finally{b.disabled=false;}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-load().catch(e=>{$('#workspace').innerHTML=`<section class="intro"><h1>Album studio</h1><p>${esc(e.message)}</p><a class="button" href="/g/${encodeURIComponent(slug)}">Open collection to sign in</a> <a class="button" href="/admin">Admin sign in</a></section>`;});
+let requestedRevision;
+load().then(()=>{
+ const target=new URLSearchParams(location.hash.slice(1)).get('download');
+ if(!target)return;
+ const ready=data.albums.find(a=>a.id+'.'+a.revision===target&&a.status==='approved'&&a.approvedRevision===a.revision);
+ if(!ready||!data.collection.policy.downloadsEnabled){
+  notice('This version is unavailable. Open your gallery in the browser where you created the album.');return;
+ }
+ if(automatic()&&!data.admin&&data.allowance?.remaining===0){notice('Request more downloads in Album Studio.');return;}
+ requestedRevision=ready.revision;
+ open(ready);
+ $('#download-form h2').textContent=ready.document.title;
+ return action('download');
+}).catch(e=>{$('#workspace').innerHTML=`<section class="intro"><h1>Album studio</h1><p>${esc(e.message)}</p><a class="button" href="/g/${encodeURIComponent(slug)}">Open collection to sign in</a> <a class="button" href="/admin">Admin sign in</a></section>`;});
 
 document.addEventListener('submit',async e=>{if(!['album-policy-form','album-upload'].includes(e.target.id))return;e.preventDefault();const button=e.submitter;button.disabled=true;try{if(e.target.id==='album-policy-form'){await api('/api/admin/album-settings/'+encodeURIComponent(slug),'PUT',readPolicy(e.target));await load();notice('Album settings saved.');}else{const r=await fetch(base+'/uploads',{method:'POST',body:new FormData(e.target)});const j=await r.json();if(!r.ok)throw Error(j.error||'Upload failed');await load();notice(j.photos.length+' photographs uploaded.');}}catch(err){notice(err.message);}finally{button.disabled=false;}});
 

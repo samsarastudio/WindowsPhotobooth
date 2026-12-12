@@ -42,3 +42,12 @@
 @media (max-width: 600px) {
   .gallery-shortcuts { right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 6px; }
 }
+.album-intro-copy {min-width:0}
+.ready-book {display:grid;gap:10px;margin:20px 0;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ready-book strong {overflow-wrap:anywhere;font:normal 21px Georgia,serif}
+.ready-book div {display:flex;gap:6px}
+.ready-book input,.ready-book button {font:13px system-ui;color:#203b34;background:#fff;border:1px solid #ccd3c9;border-radius:6px;padding:10px;margin:0}
+.ready-book input {min-width:0;flex:1}
+.ready-book button {cursor:pointer;min-height:44px}
+.album-intro-popup:has(.ready-books) .album-intro-art img {position:absolute;inset:0}
+@media(min-width:601px){.album-intro-popup:has(.ready-books) .album-intro-art {position:sticky;top:0;height:min(520px,85dvh);min-height:0}}

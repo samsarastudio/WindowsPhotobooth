@@ -80,7 +80,8 @@ export function registerClientAlbums(app,ctx){
  }));
  let rendering=false;
  app.post('/api/albums/:slug/:id/pdf',wrap(async(req,res)=>{
-  const c=access(req),r=album(req,res,c);if(!albumPolicy(c.settings).automaticDownloads&&(r.status!=='approved'||r.approvedRevision!==r.revision))throw error(403,'An administrator must approve this version before download');
+  const c=access(req),r=album(req,res,c);if(req.body.approvedRevision!==undefined&&(req.body.approvedRevision!==r.revision||r.approvedRevision!==r.revision||r.status!=='approved'))throw error(409,'This approved version is no longer available. Please reopen your gallery.');
+  if(!albumPolicy(c.settings).automaticDownloads&&(r.status!=='approved'||r.approvedRevision!==r.revision))throw error(403,'An administrator must approve this version before download');
   const available=photos(c),doc=enforceAlbumPolicy(validateAlbum(JSON.parse(r.document),new Set(available.map(p=>p.id))),c.settings,true);
   if(!albumPolicy(c.settings).downloadsEnabled)throw error(403,'PDF downloads are disabled by the studio');
   const automatic=albumPolicy(c.settings).automaticDownloads;
@@ -88,8 +89,25 @@ export function registerClientAlbums(app,ctx){
   if(!doc.coverId||!doc.pages.length)throw error(400,'Add a cover photo and at least one photo page');
   if(automatic&&!isAdmin(req)&&allowances.get(c.id,mail).remaining===0)throw error(403,'Your included downloads have been used. Request more from the studio.');
   rate(req,'album.pdf',8);if(rendering)throw error(429,'Another album is being prepared. Please try again shortly.');rendering=true;
-  try{const buffer=await renderAlbum(doc,available,{root,data});const latest=db.prepare('SELECT * FROM client_albums WHERE id=?').get(r.id);const current=access(req);if(!latest||latest.revision!==r.revision||(!albumPolicy(current.settings).automaticDownloads&&(latest.status!=='approved'||latest.approvedRevision!==latest.revision)))throw error(409,'Approval changed while preparing this PDF');enforceAlbumPolicy(validateAlbum(doc,new Set(photos(current).map(p=>p.id))),current.settings,true);if(!albumPolicy(current.settings).downloadsEnabled)throw error(403,'PDF downloads are disabled');if(!isAdmin(req)&&albumPolicy(current.settings).automaticDownloads){if(contactEmail(req,res,current)!==mail)throw error(409,'Your email changed. Please try again.');if(req.aborted||res.destroyed)throw error(409,'Download cancelled');allowances.consume(c.id,mail);}res.once('finish',()=>{if(res.statusCode<400)audit(c.id,'album.download',mail,'',{title:doc.title,revision:r.revision,kind:'album-pdf'});});res.set('Cache-Control','no-store');res.attachment('album-'+c.slug+'-v'+r.revision+'.pdf').type('pdf').send(buffer);}finally{rendering=false;}
+  try{const buffer=await renderAlbum(doc,available,{root,data});const latest=db.prepare('SELECT * FROM client_albums WHERE id=?').get(r.id);const current=access(req);if(!latest||latest.revision!==r.revision||((req.body.approvedRevision!==undefined||!albumPolicy(current.settings).automaticDownloads)&&(latest.status!=='approved'||latest.approvedRevision!==latest.revision)))throw error(409,'Approval changed while preparing this PDF');enforceAlbumPolicy(validateAlbum(doc,new Set(photos(current).map(p=>p.id))),current.settings,true);if(!albumPolicy(current.settings).downloadsEnabled)throw error(403,'PDF downloads are disabled');if(!isAdmin(req)&&albumPolicy(current.settings).automaticDownloads){if(contactEmail(req,res,current)!==mail)throw error(409,'Your email changed. Please try again.');if(req.aborted||res.destroyed)throw error(409,'Download cancelled');allowances.consume(c.id,mail);}res.once('finish',()=>{if(res.statusCode<400)audit(c.id,'album.download',mail,'',{title:doc.title,revision:r.revision,kind:'album-pdf'});});res.set('Cache-Control','no-store');res.attachment('album-'+c.slug+'-v'+r.revision+'.pdf').type('pdf').send(buffer);}finally{rendering=false;}
  }));
+ // Gallery notices belong only to the browser that created the album.
+ return function readyAlbums(req,c){
+  if(!c.settings.albumsEnabled||c.settings.albumStandalone||!albumPolicy(c.settings).downloadsEnabled||
+     !/^[a-f0-9]{64}$/.test(req.cookies.mc_album_owner||''))return [];
+  const rows=db.prepare("SELECT id,revision,document FROM client_albums WHERE collectionId=? AND owner=? AND status='approved' AND approvedRevision=revision ORDER BY updatedAt DESC").all(c.id,owner(req,null,c));
+  if(!rows.length)return [];
+  if(albumPolicy(c.settings).automaticDownloads&&!isAdmin(req)&&allowances.get(c.id,contactEmail(req,null,c)).remaining===0)return [];
+  const allowed=new Set(photos(c).map(p=>p.id));
+  const ready=[];
+  for(const row of rows){
+   try{
+    const doc=enforceAlbumPolicy(validateAlbum(JSON.parse(row.document),allowed),c.settings,true);
+    if(doc.coverId&&doc.pages.length)ready.push({id:row.id,revision:row.revision,title:doc.title});
+   }catch(e){if(e.status!==400)throw e;}
+  }
+  return ready;
+ };
 }
 export async function renderAlbum(album,photos,{root,data}){
  const [W,H]=sizes[album.size],doc=new PDFDocument({autoFirstPage:false,compress:true,info:{Title:album.title,Author:'InMoment'}}),chunks=[];
