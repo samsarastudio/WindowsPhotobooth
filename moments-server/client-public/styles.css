@@ -342,7 +342,7 @@ p {
   letter-spacing: 0.4px;
 }
 .pill.draft,
-.pill.hidden {
+.pill.maintenance {
   background: #f1ede4;
   color: #877b5c;
 }

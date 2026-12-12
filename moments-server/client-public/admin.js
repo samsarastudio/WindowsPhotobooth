@@ -232,7 +232,7 @@ function collectionCard(c) {
     c.coverUrl ||
     c.photos?.find((p) => p.id === c.coverId)?.thumbnailUrl ||
     c.photos?.[0]?.thumbnailUrl;
-  return `<article class="card" data-collection-id="${esc(c.id)}"><button class="collection-menu-button" data-action="collection-menu" data-id="${esc(c.id)}" aria-label="Actions for ${esc(c.title)}" aria-haspopup="menu">···</button><button class="card-open" data-action="${state.view === "trash" ? "restore" : "open"}" data-id="${esc(c.id)}">${cover ? `<img class="cover" src="${safeUrl(cover)}" alt="${esc(c.title)}" loading="lazy" decoding="async">` : '<div class="cover-empty">◇</div>'}<div class="card-body"><div class="card-title">${esc(c.title)}</div><div class="card-meta"><span>${c.photoCount ?? c.photos?.length ?? 0} photos</span><span>${esc(dateLabel(c.date))}</span></div>${state.view === "trash" ? '<p class="hint">Click to restore</p>' : ""}</div></button><span class="pill card-status ${esc(c.status)}">${esc(c.status)}</span>${state.view !== "trash" ? `<button class="star ${c.starred ? "on" : ""}" data-action="star-collection" data-id="${esc(c.id)}" aria-label="${c.starred ? "Unstar" : "Star"} collection">${c.starred ? "★" : "☆"}</button>` : ""}</article>`;
+  return `<article class="card" data-collection-id="${esc(c.id)}"><button class="collection-menu-button" data-action="collection-menu" data-id="${esc(c.id)}" aria-label="Actions for ${esc(c.title)}" aria-haspopup="menu">···</button><button class="card-open" data-action="${state.view === "trash" ? "restore" : "open"}" data-id="${esc(c.id)}">${cover ? `<img class="cover" src="${safeUrl(cover)}" alt="${esc(c.title)}" loading="lazy" decoding="async">` : '<div class="cover-empty">◇</div>'}<div class="card-body"><div class="card-title">${esc(c.title)}</div><div class="card-meta"><span>${c.photoCount ?? c.photos?.length ?? 0} photos</span><span>${esc(dateLabel(c.date))}</span></div>${state.view === "trash" ? '<p class="hint">Click to restore</p>' : ""}</div></button><span class="pill card-status ${c.status==="hidden"?"maintenance":esc(c.status)}">${esc(c.status)}</span>${state.view !== "trash" ? `<button class="star ${c.starred ? "on" : ""}" data-action="star-collection" data-id="${esc(c.id)}" aria-label="${c.starred ? "Unstar" : "Star"} collection">${c.starred ? "★" : "☆"}</button>` : ""}</article>`;
 }
 function modal(title, body, foot = "") {
   const d = $("#dialog");
@@ -270,7 +270,7 @@ function renderCollection() {
             ? '<div id="activity-holder"></div>'
             : "";
   shell(
-    `<button class="quiet back" data-action="nav" data-view="collections">← All collections</button><div class="heading"><div><div class="collection-title"><h1>${esc(c.title)}</h1><span class="pill ${esc(c.status)}">${esc(c.status)}</span></div><p class="muted">${esc(dateLabel(c.date))} · ${c.photos?.length || 0} photograph${c.photos?.length === 1 ? "" : "s"}</p></div><div class="actions"><a class="button-link" href="/album-studio/${encodeURIComponent(c.slug)}">Album studio</a><button data-action="collection-more">More ···</button><a class="button-link" href="/g/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Preview ↗</a><button class="primary" data-action="share">${shareable(c) ? "Share collection" : "Publish collection"}</button></div></div><nav class="tabs">${["photos", "design", "settings", "activity"].map((t) => `<button data-action="collection-tab" data-tab="${t}" class="${t === state.tab ? "active" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</nav>${page}`,
+    `<button class="quiet back" data-action="nav" data-view="collections">← All collections</button><div class="heading"><div><div class="collection-title"><h1>${esc(c.title)}</h1><span class="pill ${c.status==="hidden"?"maintenance":esc(c.status)}">${esc(c.status)}</span></div><p class="muted">${esc(dateLabel(c.date))} · ${c.photos?.length || 0} photograph${c.photos?.length === 1 ? "" : "s"}</p></div><div class="actions"><a class="button-link" href="/album-studio/${encodeURIComponent(c.slug)}">Album studio</a>${c.status==='published'?'<button data-action="hide-collection">Hide for edits</button>':''}<button data-action="collection-more">More ···</button><a class="button-link" href="/g/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Preview ↗</a><button class="primary" data-action="share">${shareable(c) ? "Share collection" : "Publish collection"}</button></div></div>${c.status==='hidden'?'<p class="notice">Hidden from visitors. Your gallery link shows a maintenance message until you publish again. You can still preview your edits.</p>':''}<nav class="tabs">${["photos", "design", "settings", "activity"].map((t) => `<button data-action="collection-tab" data-tab="${t}" class="${t === state.tab ? "active" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</nav>${page}`,
     c.title,
   );
   if (state.tab === "activity") loadCollectionActivity();
@@ -425,7 +425,7 @@ function collectionSettings() {
       [
         ["draft", "Draft · not shared"],
         ["published", "Published"],
-        ["hidden", "Hidden"],
+        ["hidden", "Hidden · show maintenance message"],
         ["pre-release", "Pre-release · collect interest"],
       ],
     )}${textarea("description", "Introduction", c.description)}${field("tags", "Category tags", (c.tags || []).join(", "), "text", "Separate tags with commas.")}${field("expiry", "Collection expiry", s.expiry || "", "date")}${select("watermarkId", "Watermark", s.watermarkId || "", [["", "No watermark"], ...(state.settings.watermarks || []).map((w) => [w.id, w.name])])}${toggle("watermarkDownloads", "Apply watermark to resized downloads", s.watermarkDownloads)}${toggle("galleryAssist", "Gallery guide", s.galleryAssist !== false, "Offer a short guide to viewing, favorites and downloads.")}${toggle("autoExpiryReminder", "Email expiry reminders", s.autoExpiryReminder, "Remind registered visitors before the collection expires. Requires SMTP.")}${toggle("emailRegistration", "Email registration", s.emailRegistration, "Ask visitors to register before browsing.")}${toggle("slideshow", "Slideshow", s.slideshow !== false)}${toggle("socialSharing", "Share controls", s.socialSharing !== false)}${toggle("homepageVisible", "Show on homepage", s.homepageVisible !== false)}`;
@@ -578,6 +578,7 @@ function showCollectionMenu(id, anchor, x, y) {
     : action("open", "Open collection") +
       action("share", shareable(c) ? "Share collection" : "Publish & share…") +
       `<a role="menuitem" href="/g/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Preview ↗</a>` +
+      (c.status === "published" ? action("hide-collection", "Hide for edits") : "") +
       action("rename-collection", "Quick edit") +
       action("duplicate", "Duplicate collection") +
       action("save-preset", "Save as preset") +
@@ -945,6 +946,22 @@ document.addEventListener("click", async (e) => {
       await api("/photo-trash/" + encodeURIComponent(b.dataset.id) + "/restore", {}, "POST");
       e.target.closest(".actions").remove();
       notify("Photo restored");
+      return;
+    }
+    if (a === "hide-collection") {
+      modal("Hide this collection for edits?",
+        "<p>Visitors will see a temporary maintenance message with a link to contact the studio. The collection will leave your public homepage. Publish again to reopen the same link.</p>",
+        '<button data-action="close-modal">Cancel</button><button class="primary" data-action="confirm-hide">Hide collection</button>');
+      return;
+    }
+    if (a === "confirm-hide") {
+      b.disabled = true;
+      try {
+        state.collection = await api("/collections/" + state.collection.id, {status:"hidden"}, "PATCH");
+        $("#dialog").close();
+        renderCollection();
+        notify("Collection hidden from visitors");
+      } finally { b.disabled = false; }
       return;
     }
     if (a === "publish-collection") {

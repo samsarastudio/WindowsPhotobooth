@@ -1,0 +1,11 @@
+body { margin:0; min-height:100svh; display:grid; place-items:center; background:#f7f6f0; color:#203f37; font:16px/1.6 system-ui,sans-serif }
+main { text-align:center; padding:36px 22px; max-width:460px }
+.brand { font:26px Georgia,serif; letter-spacing:.14em }
+.rule { display:flex; align-items:center; justify-content:center; gap:12px; margin:34px auto; color:#94764b; font-size:24px }
+.rule::before,.rule::after { content:""; width:55px; height:1px; background:#cfc3ab }
+h1 { font:normal clamp(38px,7vw,58px)/1.05 Georgia,serif; letter-spacing:-.035em; margin:0 }
+p { max-width:365px; margin:24px auto 32px; color:#4a6059 }
+nav { display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap }
+a { padding:12px 18px; font-size:14px; color:inherit; text-underline-offset:4px }
+a:first-child { background:#203f37; color:white; text-decoration:none; border-radius:6px }
+a:focus-visible { outline:3px solid #94764b; outline-offset:4px }

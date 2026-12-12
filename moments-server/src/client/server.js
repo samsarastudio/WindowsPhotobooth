@@ -2330,6 +2330,16 @@ export function createClientApp(options = {}) {
       try {
         c = collection(req.params.slug, true);
       } catch {}
+      if (c?.status === "hidden" && !c.deletedAt && !c.settings.albumStandalone && !session(req, "admin")) {
+        res.set("X-Robots-Tag", "noindex, nofollow");
+        return res.status(404).type("html").send(versionClientAssets(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery under maintenance · In Moment</title><link rel="stylesheet" href="/client-assets/maintenance.css"></head>
+<body><main><div class="brand">inmoment</div><div class="rule" aria-hidden="true">✧</div>
+<h1>We’re updating<br>your gallery.</h1><p>We’re making a few edits to your photos. Please check back soon or contact us if you need help.</p>
+<nav><a href="/g/${encodeURIComponent(c.slug)}">Check again</a><a href="mailto:hello@inmomentservices.com?subject=Gallery%20enquiry">Contact the studio</a></nav>
+</main></body></html>`));
+      }
       if (c && active(c)) {
         const p = socialCover(c),
           url = base + "/g/" + encodeURIComponent(c.slug);

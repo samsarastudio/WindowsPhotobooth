@@ -1654,3 +1654,27 @@ test("Bulk removal is authenticated, atomic and collection scoped, including the
     foreign.id,
   );
 });
+
+test("Hide for edits protects the gallery and publishing reopens the original link", async t => {
+  const f = await fixture(t);
+  const c = await f.create({title:"Private title",status:"published"});
+  const photo = await f.upload(c.id);
+  const route = "/api/admin/collections/"+c.id;
+  const link = "/g/"+c.slug;
+  const gallery = "/api/gallery/"+c.slug;
+  assert.equal((await f.call(route,"PATCH",{status:"hidden"},f.admin)).status,200);
+  const page = await f.call(link);
+  assert.equal(page.status,404);
+  assert.match(page.body,/check back soon/);
+  assert.match(page.body,/mailto:hello@inmomentservices.com/);
+  assert.doesNotMatch(page.body,/og:image|Private title|gallery\.js/);
+  assert.equal((await f.call(gallery)).status,404);
+  assert.equal((await f.call("/media/"+photo.id)).status,404);
+  assert.equal((await f.call(gallery,"GET",null,f.admin)).body.photos[0].id,photo.id);
+  assert.equal((await f.call(link,"GET",null,f.admin)).status,200);
+  assert.equal((await f.call(route,"PATCH",{status:"published"},f.admin)).status,200);
+  assert.equal((await f.call(link)).status,200);
+  assert.equal((await f.call(gallery)).body.photos[0].id,photo.id);
+  await f.call(route,"PATCH",{status:"draft"},f.admin);
+  assert.doesNotMatch((await f.call(link)).body,/check back soon/);
+});
