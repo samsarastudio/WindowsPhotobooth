@@ -1796,7 +1796,9 @@ export function createClientApp(options = {}) {
           sets: [],
         });
       guard(req, c);
-      res.set("Cache-Control","private, no-store").json({...full(c, req, true),readyAlbums:readyAlbums(req,c)});
+      res.set("Cache-Control","private, no-store").json({...full(c, req, true),readyAlbums:readyAlbums(req,c),
+        hasFavoriteSession: !!c.settings.favoritesEnabled && !!favoriteOwner(req,c,true),
+      });
     }),
   );
   app.post(
@@ -2075,7 +2077,7 @@ export function createClientApp(options = {}) {
       }
     }),
   );
-  function favoriteOwner(req, c) {
+  function favoriteOwner(req, c, optional = false) {
     const token = req.cookies["mc_favorite_" + c.id];
     const row =
       token &&
@@ -2084,6 +2086,7 @@ export function createClientApp(options = {}) {
           "SELECT subject FROM sessions WHERE token=? AND kind=? AND expires>?",
         )
         .get(hash(token + secret), "favorite_" + c.id, Date.now());
+    if (!row && optional) return null;
     if (!row) throw fail(401, "Enter your email to start a favorites list");
     return parse(row.subject);
   }
@@ -2328,7 +2331,7 @@ export function createClientApp(options = {}) {
         .get("Content-Security-Policy")
         .replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
     );
-    res.set("Cache-Control", "no-store");
+    res.set("Cache-Control", "no-store, no-transform");
     res.set(
       "X-Robots-Tag",
       cfg().searchEngineVisible ? "index, follow" : "noindex, nofollow",

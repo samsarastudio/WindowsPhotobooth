@@ -301,6 +301,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
         if (recovery) {
           try {
             await api(endpoint + "/favorites/verify", { token: recovery });
+            collection.hasFavoriteSession = true;
             notice("Your favorite selections are restored");
           } catch (error) {
             notice(error.message);
@@ -477,7 +478,7 @@ import { bindViewerGestures } from "/client-assets/viewer-gestures.js";
         else notice("This photograph is not available in the collection.");
       }
     }
-    if (!studioPreview)
+    if (!studioPreview && c.hasFavoriteSession && !favoriteSession && settings().favoritesEnabled !== false)
       api(endpoint + "/favorites")
         .then((data) => {
           lists = Array.isArray(data) ? data : data.lists || [];

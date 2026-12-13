@@ -570,6 +570,13 @@ test("Client private photos and favorites are isolated between guests", async (t
   );
   assert.notEqual((await fetch(new URL(privatePhoto.url, f.base))).status, 200);
   const route = `/api/gallery/${c.slug}/favorites`;
+  const galleryUrl = "/api/gallery/" + c.slug;
+  const pageResponse = await fetch(f.base + "/g/" + c.slug);
+  assert.match(pageResponse.headers.get("cache-control"),/no-transform/);
+  assert.match(pageResponse.headers.get("content-security-policy"),/script-src 'self';/);
+  assert.equal((await f.call(galleryUrl)).body.hasFavoriteSession,false);
+  assert.equal((await f.call(galleryUrl,"GET",null,"mc_favorite_"+c.id+"=expired")).body.hasFavoriteSession,false);
+  assert.equal((await f.call(route)).status,401);
   const first = await f.call(route + "/session", "POST", {
     email: "same@example.com",
   });
@@ -577,6 +584,7 @@ test("Client private photos and favorites are isolated between guests", async (t
     email: "same@example.com",
   });
   assert.equal(first.status, 200);
+  assert.equal((await f.call(galleryUrl,"GET",null,first.cookie)).body.hasFavoriteSession,true);
   assert.equal(second.status, 200);
   const selection = await f.call(
     route,
