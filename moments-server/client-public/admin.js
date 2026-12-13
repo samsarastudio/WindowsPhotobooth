@@ -629,6 +629,7 @@ function showCollectionMenu(id, anchor, x, y) {
       action("share", shareable(c) ? "Share collection" : "Publish & share…") +
       `<a role="menuitem" href="/g/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Preview ↗</a>` +
       (c.status === "published" ? action("hide-collection", "Hide for edits") : "") +
+      action("download-filenames", "Download filenames (.txt)") +
       action("rename-collection", "Quick edit") +
       action("duplicate", "Duplicate collection") +
       action("save-preset", "Save as preset") +
@@ -688,7 +689,7 @@ window.addEventListener("resize", () => closeQuickMenu());
 function collectionMore() {
   modal(
     "Collection actions",
-    `<div class="check-list"><button data-action="duplicate">Duplicate collection</button><button data-action="save-preset">Save as preset</button><button data-action="rename-collection">Edit collection details</button><button class="danger" data-action="trash-collection">Move to trash</button></div>`,
+    `<div class="check-list"><button data-action="download-filenames">Download filenames (.txt)</button><button data-action="duplicate">Duplicate collection</button><button data-action="save-preset">Save as preset</button><button data-action="rename-collection">Edit collection details</button><button class="danger" data-action="trash-collection">Move to trash</button></div>`,
   );
 }
 function resourceModal(kind, id) {
@@ -926,6 +927,18 @@ document.addEventListener("click", async (e) => {
   try {
     if (a === "collection-menu") {
       showCollectionMenu(b.dataset.id, b);
+      return;
+    }
+    if (a === "download-filenames" || (a === "collection-quick" && b.dataset.command === "download-filenames")) {
+      const id = b.dataset.id || state.collection.id;
+      closeQuickMenu();
+      if ($("#dialog").open) $("#dialog").close();
+      const link = document.createElement("a");
+      link.href = "/api/admin/collections/" + encodeURIComponent(id) + "/filenames.txt";
+      link.download = "";
+      document.body.append(link);
+      link.click();
+      link.remove();
       return;
     }
     if (a === "collection-quick") {

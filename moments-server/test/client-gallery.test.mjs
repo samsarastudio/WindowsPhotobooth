@@ -1701,3 +1701,18 @@ test("Duplicate checks are collection scoped and replacement keeps the photo ide
  assert.equal(photos[0].position,original.position);
  assert.equal(photos[0].width,140);
 });
+
+test("Admin filename export follows collection order and includes private photos and repeated names", async t => {
+  const f = await fixture(t), c = await f.create({title:"Test album"});
+  const first = await f.upload(c.id,120,180,"first image.jpg");
+  await f.upload(c.id,120,180,"first image.jpg");
+  const last = await f.upload(c.id,120,180,"last.jpg");
+  await f.upload((await f.create({title:"Other"})).id,120,180,"outside.jpg");
+  await f.call("/api/admin/photos/"+first.id,"PATCH",{private:true},f.admin);
+  await f.call("/api/admin/photos/"+last.id+"/move-first","POST",{},f.admin);
+  const url = f.base+"/api/admin/collections/"+c.id+"/filenames.txt";
+  assert.equal((await fetch(url)).status,401);
+  const response = await fetch(url,{headers:{cookie:f.admin}});
+  assert.match(response.headers.get("content-disposition"),/attachment.*-filenames\.txt/);
+  assert.equal(await response.text(),"last.jpg\r\nfirst image.jpg\r\nfirst image.jpg\r\n");
+});

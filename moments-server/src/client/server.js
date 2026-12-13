@@ -568,6 +568,17 @@ export function createClientApp(options = {}) {
     "/api/admin/collections/:id",
     wrap(async (req, res) => res.json(full(collection(req.params.id), req))),
   );
+  app.get("/api/admin/collections/:id/filenames.txt", wrap((req, res) => {
+    const c = collection(req.params.id);
+    if (c.deletedAt) throw fail(404, "Collection not found");
+    const names = db.prepare(
+      "SELECT filename FROM photos WHERE collectionId=? AND type!='embed' ORDER BY position,createdAt"
+    ).all(c.id).map(row => row.filename.replace(/[\r\n]+/g, " "));
+    res.set("Cache-Control", "private, no-store")
+      .attachment(c.slug + "-filenames.txt")
+      .type("text/plain")
+      .send(names.length ? names.join("\r\n") + "\r\n" : "");
+  }));
   app.patch(
     "/api/admin/collections/:id",
     wrap(async (req, res) => {
